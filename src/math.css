@@ -22,12 +22,12 @@
 .math-scope { font-size: 13px; color: var(--sub); margin: -10px 0 15px; line-height: 1.5 }
 .math-scope > span:last-child { flex: none; color: var(--deep); font-variant-numeric: tabular-nums }
 .math-zoom { min-height: 34px; color: var(--deep); font-size: 13px; gap: 5px }
-.math-scroll-hint { font-size: 12px; color: var(--sub); margin-bottom: 10px }
+.math-scroll-hint { display: none; font-size: 12px; color: var(--sub); margin-bottom: 10px }
 .math-question .analysis { scroll-margin-top: 18px }
 .math-question .choices.boolean { grid-template-columns: repeat(2,minmax(0,1fr)) }
-.math-question .scan { padding: 6px 0; overflow: hidden }
+.math-question .scan { padding: 6px 0 20px; overflow: hidden }
+.math-question .scan:has(.formula-crop) { padding: 8px 4px 20px }
 .math-question .scan > span:last-child { bottom: 0; right: 0; padding: 3px; opacity: .5 }
-.math-question .scan:has(.formula-crop) { padding: 8px 4px 14px }
 .math-question .formula-crop, .math-question .scan > .formula-crop {
   display: block; position: relative; overflow: hidden; max-width: 100%; padding: 0; margin: 0;
   right: auto; bottom: auto; border-radius: 0; background: transparent; opacity: 1; box-shadow: none;
@@ -36,7 +36,7 @@
 .math-options .choice { min-width: 0; padding: 14px 18px; min-height: 55px }
 .math-options .formula-crop { mix-blend-mode: multiply }
 :root[data-theme="dark"] .math-options .formula-crop { mix-blend-mode: screen }
-:root[data-theme="dark"] .math-options img { filter: invert(.88) }
+:root[data-theme="dark"] .math-options img { filter: invert(1) brightness(.92) }
 .math-options .choice-mark { flex: none }
 @media (max-width: 570px) {
   .math-options .choice { padding: 13px 12px }
@@ -49,6 +49,9 @@
 .math-session .sheet { padding: 18px }
 .math-session .sheet-group:has(button[aria-label*="("]) .numbers { grid-template-columns: repeat(4, minmax(0,1fr)) }
 .math-session .numbers button { font-size: 13px; height: 33px; padding: 0 3px }
+@media (min-width: 941px) {
+  .math-session aside { max-height: calc(100dvh - 36px); overflow-y: auto; scrollbar-width: thin }
+}
 .math-session .sheet-top select { max-width: 94px; font-size: 12px }
 .math-session .legend { margin-block: 16px }
 .math-session .sheet-group { margin-top: 15px }
@@ -56,9 +59,11 @@
 .report .numbers.math-missed { grid-template-columns: repeat(auto-fill,minmax(90px,1fr)) }
 @media (max-width: 980px) {
   .math-run { width: 100%; justify-content: space-between }
+  .math-scroll-hint { display: block }
   .math-wide .scan { overflow-x: auto; overscroll-behavior-x: contain }
   .math-wide .scan img { min-width: calc(40 * var(--reading)); max-width: none }
   .math-wide .scan span { display: none }
+  .math-wide .scan { padding-bottom: 6px }
   .math-scope { margin: 1px 2px 8px }
 }
 @media (max-width: 720px) {

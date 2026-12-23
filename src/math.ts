@@ -51,6 +51,7 @@ function prepare(id: string, raw: Source): MathPaper {
   const variant = part ? ' ' + part + ' 卷' : ''
   const title = year + ' 年' + mathNames[mathLevel] + variant
   const labels = raw.numbers?.split(',')
+  const seen = new Map<string, number>()
   const { points, scoring } = weights(year, raw)
   const questions = [...raw.key].map((key, i): MathQuestion => {
     const number = i + 1
@@ -58,11 +59,12 @@ function prepare(id: string, raw: Source): MathPaper {
     const mathType = key === 'F' ? 'blank' : key === 'S' ? 'solution' : 'YN'.includes(key) ? 'boolean' : 'single'
     const printed = labels?.[i] ?? String(number)
     // Some old papers even reuse the same number within a single section.
-    const duplicates = labels?.filter((label, j) => label === printed && raw.key[j] === key)
-    const occurrence = labels?.slice(0, i + 1).filter((label, j) => label === printed && raw.key[j] === key).length
+    const duplicate = labels && labels.some((label, j) => j !== i && label === printed && raw.key[j] === key)
+    const labelKey = mathType + printed
+    if (duplicate) seen.set(labelKey, (seen.get(labelKey) ?? 0) + 1)
     return {
       id: 'math-' + id + '-' + number, paper: id, title, mathLevel, year, number, mathType,
-      printedNumber: duplicates && duplicates.length > 1 ? printed + '·' + occurrence : printed,
+      printedNumber: duplicate ? printed + '·' + seen.get(labelKey) : printed,
       subject: -1, materials: [], points: points[i], answer: 'ABCDYN'.includes(key) ? key : undefined,
       image: image + '.webp', solution: image + '-answer.webp'
     }

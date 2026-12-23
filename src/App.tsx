@@ -7,9 +7,8 @@ import { Courses, CourseBar } from './Courses.tsx'
 import { EnglishStudy } from './EnglishStudy.tsx'
 import { EnglishLibrary } from './EnglishLibrary.tsx'
 import { mathById } from './math.ts'
-import { sourceLabel } from './bank.ts'
 import { englishById, englishId } from './english.ts'
-import { questionsFor, sequenceFor, type Bank, type Unit } from './bank.ts'
+import { questionsFor, sequenceFor, sourceLabel, type Bank, type Unit } from './bank.ts'
 import {
   chooseBook, duration, finishExpired, hasAnswer, isTesting, openEnglish, openPaper, restart,
   sessionKey, submitExam, summarize, toggle, update, type Mode, type Paper, type Store
@@ -45,6 +44,11 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const activeMath = math && mathById.get(math.paper)
   const locked = !!(math && isTesting(math)) || isTesting(paper) || !!(english && isTesting(english)) || !!(politics && isTesting(politics))
   const activeEnglish = english && englishById.get(englishId(english.level, english.year))
+  const downloadItems = !course || course === 'politics' ? [] :
+    course === 'math' ? activeMath?.questions ?? [] :
+    course === 'english' ? activeEnglish?.questions ?? [] :
+    page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] :
+    page === 'practice' ? bank[year] : []
   const subject = mode === 'practice' ? store.subject : -1
   const across = mode === 'practice' && store.across
   const items = questionsFor(bank, year, subject)
@@ -333,7 +337,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       </main>}
     {overlay === 'menu' && <Modal title={siteName} close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
-    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={!course || course === 'politics' ? [] : course === 'math' ? activeMath?.questions ?? [] : course === 'english' ? activeEnglish?.questions ?? [] : page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : page === 'practice' ? bank[year] : []} store={store} close={close} settings={() => setOverlay('settings')}/>}
+    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={downloadItems} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
     {overlay === 'switch' && <Papers bank={bank} store={store} select={select} close={close}/>}
     {overlay === 'pause' && <PauseDialog paper={paper} resume={close}/>}
