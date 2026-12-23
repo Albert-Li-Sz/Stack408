@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.source/
+.playwright-cli/
+output/
+tmp/
+.DS_Store
+.venv/
+__pycache__/
+*.log
+
+# Derived local study materials from the four user-supplied books
+public/wangdao/
+
+.env
+.env.*
+!.env.example

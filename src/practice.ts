@@ -1,0 +1,155 @@
+import type { Bank, Exercise, Question } from './bank.ts'
+
+export type Mode = 'practice' | 'exam'
+export type Attempt = {
+  mode: Mode
+  current: number
+  answers: Record<number, string>
+  grades: Record<number, number>
+  flags: number[]
+  elapsed: number
+  updated: number
+  deadline?: number
+  submitted?: number
+}
+export type Paper = Attempt & { year: number }
+export type Summary = ReturnType<typeof summarize>
+export type Store = {
+  active: string
+  subject: number
+  across: boolean
+  sessions: Record<string, Paper>
+  units: Record<string, Attempt>
+  activeUnit?: string
+  inBook?: boolean
+  favorites: string[]
+  mistakes: string[]
+  history: (Summary & { year: number, mode: Mode, time: number, elapsed: number })[]
+  dark: boolean
+  fontSize: number
+  original: boolean
+}
+
+export const duration = 3 * 3600
+export const sessionKey = (year: number, mode: Mode) => year + '-' + mode
+export const isTesting = (paper: Attempt) => paper.mode === 'exam' && !paper.submitted
+export const hasAnswer = (paper: Attempt, n: number) =>
+  Boolean(paper.answers[n]?.trim()) || paper.grades[n] != null
+
+export function newAttempt(): Attempt {
+  return { mode: 'practice', current: 1, answers: {}, grades: {}, flags: [], elapsed: 0, updated: 0 }
+}
+export function newPaper(year: number, mode: Mode, now: number): Paper {
+  return {
+    ...newAttempt(), year, mode, updated: now,
+    deadline: mode === 'exam' ? now + duration * 1000 : undefined
+  }
+}
+
+export function newStore(year: number): Store {
+  const active = sessionKey(year, 'practice')
+  return {
+    active, units: {}, subject: -1, across: false, sessions: { [active]: newPaper(year, 'practice', 0) },
+    favorites: [], mistakes: [], history: [], dark: false, fontSize: 17, original: false
+  }
+}
+
+export function formatTime(seconds: number) {
+  const total = Math.max(0, Math.floor(seconds))
+  return [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+    .map(n => String(n).padStart(2, '0')).join(':')
+}
+
+export function remaining(paper: Paper, now: number) {
+  return Math.min(duration, Math.max(0, Math.ceil(((paper.deadline ?? now) - now) / 1000)))
+}
+
+export function score(paper: Attempt, q: Exercise): number | undefined {
+  if (isTesting(paper)) return
+  if (q.answer) {
+    const answer = paper.answers[q.number]
+    return answer ? Number(answer === q.answer) * q.points : undefined
+  }
+  return paper.grades[q.number]
+}
+
+export function needsGrade(paper: Attempt, q: Exercise) {
+  return !q.answer && !isTesting(paper) && paper.grades[q.number] == null &&
+    (!!paper.submitted || hasAnswer(paper, q.number))
+}
+
+export function validGrade(value: string, max: number) {
+  const points = Number(value)
+  return value.trim() && Number.isInteger(points * 2) && points >= 0 && points <= max
+    ? points : undefined
+}
+
+export function summarize(paper: Attempt, items: Exercise[]) {
+  let answered = 0, correct = 0, wrong = 0, objective = 0, subjective = 0, pending = 0
+  for (const q of items) {
+    if (hasAnswer(paper, q.number)) answered++
+    const points = score(paper, q)
+    if (points == null) {
+      if (needsGrade(paper, q)) pending++
+    } else if (q.answer) {
+      objective += points
+      if (points) correct++
+      else wrong++
+    } else {
+      subjective += points
+    }
+  }
+  return { answered, correct, wrong, objective, subjective, pending, total: objective + subjective }
+}
+
+export function toggle<T>(arr: T[], value: T) {
+  return arr.includes(value) ? arr.filter(x => x !== value) : [value, ...arr]
+}
+
+export function checkMistakes(ids: string[], paper: Attempt, items: Exercise[]) {
+  const next = new Set(ids)
+  for (const q of items) {
+    const result = score(paper, q)
+    if (result == null) continue
+    if (result < q.points) next.add(q.id)
+    else next.delete(q.id)
+  }
+  return [...next]
+}
+
+export function update(store: Store, paper: Paper, question?: Question): Store {
+  return {
+    ...store,
+    sessions: { ...store.sessions, [sessionKey(paper.year, paper.mode)]: paper },
+    mistakes: question ? checkMistakes(store.mistakes, paper, [question]) : store.mistakes
+  }
+}
+
+export function submitExam(store: Store, paper: Paper, bank: Bank, now: number): Store {
+  if (!isTesting(paper)) return store
+  const submitted = Math.min(now, paper.deadline!)
+  const done = { ...paper, updated: submitted, submitted, elapsed: duration - remaining(paper, now) }
+  const next = update(store, done)
+  return { ...next, mistakes: checkMistakes(store.mistakes, done, bank[paper.year]) }
+}
+
+export function finishExpired(store: Store, bank: Bank, now: number) {
+  for (const paper of Object.values(store.sessions)) {
+    if (isTesting(paper) && remaining(paper, now) === 0) store = submitExam(store, paper, bank, now)
+  }
+  return store
+}
+
+export function openPaper(store: Store, year: number, mode: Mode, now: number, current?: number): Store {
+  const active = sessionKey(year, mode)
+  const paper = store.sessions[active] || newPaper(year, mode, now)
+  return update({ ...store, active }, { ...paper, current: current ?? paper.current })
+}
+
+export function restart(store: Store, bank: Bank, now: number): Store {
+  const p = store.sessions[store.active]
+  const summary = summarize(p, bank[p.year])
+  const entry = { ...summary, time: now, year: p.year, mode: p.mode, elapsed: p.elapsed }
+  const history = summary.answered || p.submitted ? [entry, ...store.history] : store.history
+  return update({ ...store, history }, newPaper(p.year, p.mode, now))
+}

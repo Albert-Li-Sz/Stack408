@@ -1,0 +1,16 @@
+{
+  "name": "408 刷题 · 历年真题",
+  "short_name": "408 刷题",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#f5f7f8",
+  "icons": [
+    { "src": "icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "maskable.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}

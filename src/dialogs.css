@@ -1,0 +1,115 @@
+html:has(dialog[open]) { overflow: hidden }
+dialog {
+  width: min(570px, 92vw); border: 0; background: var(--surface); color: var(--ink);
+  margin: auto; padding: 0; max-height: min(90dvh, 920px); border-radius: 20px;
+  box-shadow: 0 20px 80px rgba(7,24,33,.18); overscroll-behavior: contain;
+}
+dialog::backdrop { background: rgba(19,36,47,.32); backdrop-filter: blur(4px) }
+dialog:has(.pause-dialog)::backdrop { backdrop-filter: blur(15px) }
+.small-dialog { width: min(440px, 92vw) }
+.modal-body { padding: 24px 28px 28px }
+.modal-top, .modal-actions, .setting, .user, .links, .profile-info h3, .zoom-tools, .profile-row,
+.filters, .list-item, .record, .record-action { display: flex; align-items: center; gap: 12px }
+.modal-top { margin-bottom: 16px; justify-content: space-between }
+.modal-top .icon-btn { margin-right: -8px }
+.modal-top h2 { font-size: 19px; line-height: 1.35 }
+.modal-actions { margin-top: 26px; justify-content: end }
+.modal-actions .btn { flex: 1; padding: 0 12px }
+.prompt { font-size: 15px; line-height: 1.85; color: var(--sub) }
+.prompt + .prompt { margin-top: 1em }
+.papers-picker { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 18px 0 }
+.papers-picker button {
+  padding: 12px 14px; color: var(--text); background: var(--surface); gap: 4px;
+  flex-direction: column; align-items: start; border: 1px solid var(--border);
+  border-radius: 10px; position: relative;
+}
+.papers-picker button:hover, .papers-picker button[aria-pressed=true] { border-color: var(--brand); background: var(--light); color: var(--deep) }
+.papers-picker b { font-size: 16px }
+.papers-picker svg { position: absolute; top: 15px; right: 12px }
+.papers-picker span { font-size: 12px; color: var(--muted) }
+.setting { padding: 17px 0; border-top: 1px solid var(--line); justify-content: space-between }
+.setting:last-of-type { padding-bottom: 26px }
+.setting .segmented button { padding: 0 13px }
+.setting p, .user p, .profile-info p { margin-top: 4px; color: var(--muted); font-size: 13px; line-height: 1.8 }
+.switch { border-radius: 18px; background-color: var(--border); width: 44px; height: 26px; position: relative; flex-shrink: 0 }
+.switch::before { content: ""; position: absolute; height: 20px; width: 20px; left: 3px; background: white; box-shadow: var(--shadow); border-radius: 50%; transition: transform .2s }
+.switch[aria-checked=true] { background: var(--brand) }
+.switch[aria-checked=true]::before { transform: translateX(18px) }
+.user img { width: 54px; border-radius: 50% }
+.user b { font-size: 17px }
+.profile-row { border-top: 1px solid var(--line); padding: 14px 0; width: 100%; justify-content: flex-start }
+.profile-row svg:last-child:not(:first-child) { margin-left: auto }
+.profile-info { padding-top: 4px; border-top: 1px solid var(--line) }
+.profile-info h3 { margin: 13px 0 6px; font-size: 14px; gap: 8px }
+.links { margin-top: 13px; font-size: 13px; flex-wrap: wrap }
+.links a { display: inline-flex; align-items: center; gap: 4px }
+.pause-dialog { display: grid; place-items: center; margin: 20px 0 32px; color: var(--deep); gap: 5px }
+.pause-dialog strong { font-size: 34px; font-variant-numeric: tabular-nums }
+.pause-dialog p { color: var(--sub) }
+.report { width: min(480px,92vw) }
+.score-card { border-radius: 13px; color: #195f51; background: #e3f8ef url("/mountains.svg") right bottom/100% auto no-repeat; padding: 20px 22px; font-size: 13px; line-height: 1.5 }
+.score-card b { font-size: 35px }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); padding: 24px 0; text-align: center; font-size: 13px; color: var(--sub) }
+.stats > div + div { border-left: 1px solid var(--line) }
+.stats strong { display: block; color: var(--ink); font-size: 21px; margin-bottom: 4px }
+.stats small { font-size: 13px; font-weight: 450; color: var(--muted) }
+.report .numbers, .report .hint { margin-top: 12px }
+.sheet-dialog { max-width: 390px }
+.sheet-dialog .modal-body { padding: 15px 18px 20px }
+.sheet-dialog .modal-top { margin: 0 0 -31px }
+.sheet-dialog .modal-top h2 { visibility: hidden }
+.sheet-dialog .sheet { border: 0; padding: 0; box-shadow: none }
+.sheet-dialog .sheet-top { padding-right: 35px }
+.sheet-dialog .sheet h2 { font-size: 18px }
+.viewer { width: min(1160px,96vw) }
+.viewer .modal-body { padding: 0 }
+.viewer .modal-top { padding: 10px 22px; margin: 0; border-bottom: 1px solid var(--line) }
+.viewer .modal-top h2 { font-size: 16px }
+.image-scroll { overflow: auto; max-height: calc(88dvh - 120px); min-height: 150px; display: grid; background: white }
+.image-scroll img { display: block; max-width: none; align-self: center }
+.zoom-tools { padding: 10px; justify-content: center; border-top: 1px solid var(--line) }
+.zoom-tools span { width: 60px; text-align: center }
+.nav-dialog nav { flex-direction: column; align-items: stretch; gap: 2px }
+.nav-dialog nav button { height: 48px; padding: 0 16px; justify-content: start; gap: 12px }
+.nav-dialog nav button[aria-current] { background: var(--light); border-radius: 10px }
+.library h1 small { font-size: 15px; margin-left: 12px; color: var(--muted); font-weight: 450 }
+.library .panel { padding: 6px 30px }
+.empty { display: grid; justify-items: center; align-content: center; padding: 76px 20px; gap: 12px; color: var(--muted); text-align: center }
+.empty svg { color: var(--deep) }
+.empty h2 { color: var(--text) }
+.empty .btn { margin-top: 14px }
+.empty .btn svg { color: white }
+.library-hint { padding: 15px 0; color: var(--muted) }
+.list-item, .record { width: 100%; justify-content: start; padding: 22px 0; border-top: 1px solid var(--line); text-align: left; white-space: normal }
+.record:first-child { border-top: 0 }
+.question-link { display: block; text-align: left; flex: 1; min-width: 0 }
+.library .tag { margin-left: 10px; font-size: 12px; vertical-align: 2px }
+.library strong { font-size: 16px; font-weight: 600 }
+.record p, .question-link p { color: var(--sub); margin-top: 6px; font-size: 14px }
+.question-link p { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+.record p { color: var(--muted); font-size: 13px }
+.record-action { margin-left: auto; gap: 3px; color: var(--deep); flex-shrink: 0 }
+.row-icon { border-radius: 13px; background-color: var(--soft); color: var(--deep); display: grid; place-items: center; width: 50px; height: 50px; margin-right: 6px }
+.archived h3 { padding: 17px 0; border-top: 1px solid var(--line) }
+@media (max-width: 650px) {
+  .modal-body { padding: 18px 18px 22px }
+  .modal-top { margin-bottom: 12px }
+  .modal-top h2 { font-size: 17px }
+  .library .panel { padding: 4px 15px }
+  .library .paper-bar { flex-wrap: wrap }
+  .row-icon { display: none }
+  .library strong { font-size: 14px }
+  .library .tag { padding: 3px 5px }
+  .record-action { font-size: 12px }
+  .record p { font-size: 12px }
+  .papers-picker { gap: 8px; margin: 14px 0 }
+  .papers-picker button { padding: 10px 7px; align-items: center }
+  .papers-picker b { font-size: 14px }
+  .papers-picker svg { display: none }
+  .setting .segmented button { padding: 0 10px }
+  .stats, .user p { font-size: 12px }
+  .links { gap: 9px }
+  .viewer .modal-top h2 { font-size: 14px }
+  .report .numbers { gap: 6px }
+  dialog.sheet-dialog, .nav-dialog { width: 100%; max-width: 100%; margin: auto auto 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom) }
+}

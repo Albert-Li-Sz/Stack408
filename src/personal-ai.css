@@ -1,0 +1,202 @@
+.personal-ai {
+  width: min(490px, 94vw);
+}
+.personal-ai .modal-top {
+  background: var(--surface);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 14px 0;
+  margin-bottom: 2px;
+}
+.personal-ai .modal-body {
+  padding-top: 0;
+}
+.personal-intro {
+  background: var(--light);
+  color: var(--deep);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--tint);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 17px;
+}
+.personal-intro p,
+.personal-row p,
+.field-tip,
+.storage-note {
+  font-size: 13px;
+  color: var(--sub);
+  line-height: 1.65;
+}
+.personal-intro p,
+.personal-row p {
+  margin-top: 4px;
+}
+.personal-form {
+  display: grid;
+  gap: 13px;
+}
+.personal-form > label {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+}
+.personal-form input:not([type='checkbox']),
+.personal-ai select {
+  min-width: 0;
+  background: var(--surface);
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  padding: 9px 12px;
+  font-weight: 400;
+  color: var(--text);
+  font-size: 15px;
+  width: 100%;
+}
+.personal-form input:focus,
+.personal-ai select:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px var(--pale);
+}
+.personal-options,
+.personal-options label,
+.personal-row > div:not(.personal-confirm),
+.personal-confirm div,
+.storage-note,
+.personal-saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.personal-options {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.personal-options label {
+  color: var(--sub);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.personal-options input {
+  accent-color: var(--brand);
+  margin: 0;
+  width: 16px;
+  height: 16px;
+}
+.personal-options select {
+  font-size: 13px;
+  padding: 6px 7px;
+  width: auto;
+  max-width: 63vw;
+}
+.personal-form .field-tip {
+  margin-top: -10px;
+}
+.storage-note {
+  align-items: flex-start;
+}
+.storage-note svg {
+  color: var(--deep);
+  margin-top: 2px;
+}
+.personal-ai .modal-actions {
+  margin-top: 17px;
+}
+.personal-form .modal-actions {
+  margin-top: 0;
+}
+.personal-ai button:disabled {
+  opacity: 0.55;
+}
+.personal-row {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.personal-row strong {
+  font-size: 16px;
+  min-width: 0;
+}
+.personal-row p {
+  overflow-wrap: anywhere;
+}
+.personal-row .tag {
+  flex: none;
+}
+.personal-row-actions {
+  justify-content: space-between;
+  margin-top: 11px;
+}
+.personal-row-actions button,
+.personal-confirm button,
+.model-settings {
+  color: var(--deep);
+  background: var(--light);
+  padding: 0 11px;
+  border-radius: 8px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 550;
+  gap: 6px;
+}
+.personal-row-actions button:last-child {
+  color: var(--warn);
+  background: var(--error-bg);
+}
+.personal-confirm {
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+.personal-confirm div {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.personal-confirm button {
+  background: var(--surface);
+}
+.personal-confirm p {
+  font-size: 13px;
+}
+.personal-saved {
+  color: var(--deep);
+  font-size: 13px;
+  margin: 9px 0;
+}
+.personal-ai .auth-error {
+  margin: 10px 0;
+}
+.model-row .model-settings {
+  flex-shrink: 0;
+}
+@media (max-width: 570px) {
+  .personal-ai {
+    width: 100%;
+    max-width: 100%;
+    max-height: 95dvh;
+    margin: auto auto 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .personal-form input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+  .personal-options label:nth-child(2) {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .personal-options select {
+    max-width: 70vw;
+  }
+  .personal-row-actions button {
+    padding: 0 8px;
+  }
+  .personal-row-actions {
+    gap: 6px;
+  }
+}

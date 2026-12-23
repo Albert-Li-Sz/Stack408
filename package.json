@@ -1,0 +1,53 @@
+{
+  "name": "408-practice",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "npm start",
+    "test": "node --test tests/*.test.mjs",
+    "icons": "node scripts/icons.mjs",
+    "phone": "npm run build && node --env-file-if-exists=.env scripts/phone.mjs",
+    "db": "node scripts/setup.mjs",
+    "start": "node --env-file-if-exists=.env server/main.ts",
+    "test:api": "node --env-file-if-exists=.env --test tests/backend.integration.mjs",
+    "api": "node --watch --env-file-if-exists=.env server/main.ts",
+    "preview:static": "vite preview"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "ipaddr.js": "^2.5.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.96.0",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "qrcode-terminal": "^0.12.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "overrides": {
+    "katex": "$katex"
+  }
+}

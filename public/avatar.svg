@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs><clipPath id="a"><circle cx="40" cy="40" r="40"/></clipPath></defs>
+  <g clip-path="url(#a)">
+    <path fill="#ffe5b7" d="M0 0h80v80H0z"/>
+    <g stroke="#533b2e" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M16 84q0-27 25-28t24 28" fill="#fffcf6"/>
+      <path d="M10 46Q9 39 14 31L15 13q1-4 5-2l14 9q6-1 12 0l15-9q4-2 4 3l1 19c12 25-9 30-26 30Q11 63 10 46Z" fill="#fff9ee"/>
+      <path d="m17 16-1 16 13-10zm46 0 1 16-13-10z" stroke-width="1" stroke="#f5a056" fill="#f5a056"/>
+      <path d="M31 22q11-3 19 0L39 34Z" fill="#ffa44e" stroke="none"/>
+      <path d="M35 49q3 4 5-1 2 5 5 1m-6-3h2m-7-5q6-4 12 0" fill="none"/>
+      <g fill="#443128"><ellipse cx="27" cy="41" rx="1" ry="2"/><ellipse cx="53" cy="41" rx="1" ry="2"/></g>
+      <g fill="none"><circle cx="26" cy="41" r="9.5"/><circle cx="54" cy="41" r="9.5"/><path d="m12 43-8-2m8 7-7 2m63-7 8-2m-8 7 7 2"/></g>
+      <path d="M13 60q14-1 27 6 13-7 27-6l-4 26H17Z" fill="#47c4a3"/>
+      <path d="M40 66v15"/>
+      <path d="M18 65c7 1 7 11 0 11s-9-12 0-11Zm44 0c-7 1-7 11 0 11s9-12 0-11Z" fill="#fffcf6"/>
+    </g>
+  </g>
+</svg>
