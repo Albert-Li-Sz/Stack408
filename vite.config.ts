@@ -1,18 +1,16 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { cpSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Derive cache keys from the built assets. Updating the UI never evicts downloaded papers.
 
 export default defineConfig(({ mode }) => {
   const pages = mode === 'pages'
-  const books = !pages && existsSync('public/wangdao/index.json')
   return {
     base: './',
     envDir: false,
-    define: { 'import.meta.env.HAS_BOOKS': JSON.stringify(books) },
     build: { outDir: pages ? 'dist-pages' : 'dist', copyPublicDir: false },
     plugins: [
       react(),
@@ -20,7 +18,7 @@ export default defineConfig(({ mode }) => {
         name: 'offline-papers',
         apply: 'build',
         writeBundle({ dir = 'dist' }) {
-          // Only copy the named static resources. Published builds always exclude private books.
+          // Include only deployable static assets. Source PDFs and personal data stay outside the build.
           const assets = [
             'logo.svg',
             'avatar.svg',
@@ -30,9 +28,9 @@ export default defineConfig(({ mode }) => {
             'icon-512.png',
             'maskable.png',
             'manifest.webmanifest',
-            'bank'
+            'bank',
+            'wangdao'
           ]
-          if (books) assets.push('wangdao')
           for (const name of assets) cpSync(join('public', name), join(dir, name), { recursive: true })
           const files = readdirSync(dir, { withFileTypes: true, recursive: true })
             .filter((entry) => entry.isFile())
@@ -61,7 +59,8 @@ export default defineConfig(({ mode }) => {
           const worker = readFileSync('scripts/worker.js', 'utf8')
             .replace('__SHELL__', JSON.stringify(shell))
             .replace('__BUILD__', build)
-            .replace('__IMAGES__', hash(files.filter((path) => path.endsWith('.webp'))))
+            .replace('__IMAGES__', hash(files.filter((path) => path.startsWith('bank/') && path.endsWith('.webp'))))
+            .replace('__BOOK_IMAGES__', hash(files.filter((path) => path.startsWith('wangdao/') && path.endsWith('.webp'))))
           writeFileSync(join(dir, 'sw.js'), worker)
         }
       }

@@ -1,5 +1,5 @@
 import { letters, sourceLabel, subjects, type Exercise } from './bank.ts'
-import { localImage } from './bookPack.ts'
+import { localImage } from './legacyBooks.ts'
 import { noteFor } from './notes.ts'
 import { completion, type Message } from './modelApi.ts'
 import { modes, effortLabels, type Effort, type AskMode, type Model, type Turn } from './protocol.ts'

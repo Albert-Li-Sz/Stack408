@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { prepareBank, prepareBooks, questionsFor, sequenceFor, sourceLabel, subjects } from '../src/bank.ts'
 import { noteFor } from '../src/notes.ts'
 
@@ -47,9 +47,7 @@ test('filtering preserves original question numbers, and spans years in descendi
   assert.equal(questionsFor(bank, 2019, 2).at(-1).number, 44)
 })
 
-test('Wangdao 2027 local bank has only paired non-exam exercises and unambiguous sources', {
-  skip: !existsSync('public/wangdao/index.json') && 'Local book material not imported'
-}, () => {
+test('Wangdao 2027 has only paired non-exam exercises and unambiguous sources', () => {
   const units = prepareBooks(JSON.parse(read('wangdao/index.json')))
   assert.equal(units.length, 101)
   const items = units.flatMap(u => u.questions)

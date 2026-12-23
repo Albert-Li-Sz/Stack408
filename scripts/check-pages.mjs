@@ -11,7 +11,7 @@ for (const item of files) {
   assert.ok(item.isFile(), 'Unexpected link: ' + path)
   assert.match(
     path,
-    /^(?:assets\/[\w.-]+\.(?:js|css|ttf|woff2?)|bank\/(?:LICENSE\.txt|index\.json|\d{4}\/(?:s?\d+|shared)\.webp)|(?:logo|mountains|avatar)\.svg|(?:apple-touch-icon|icon-192|icon-512|maskable)\.png|manifest\.webmanifest|(?:index|update)\.html|sw\.js)$/
+    /^(?:assets\/[\w.-]+\.(?:js|css|ttf|woff2?)|wangdao\/(?:index\.json|[0-3]-\d+\.\d+\/[qe]\d+(?:-answer)?\.webp)|bank\/(?:LICENSE\.txt|index\.json|\d{4}\/(?:s?\d+|shared)\.webp)|(?:logo|mountains|avatar)\.svg|(?:apple-touch-icon|icon-192|icon-512|maskable)\.png|manifest\.webmanifest|(?:index|update)\.html|sw\.js)$/
   )
   paths.add(path)
 }
@@ -32,5 +32,20 @@ for (const [year, questions] of Object.entries(bank)) {
     if (+year <= 2023 || q.number > 40) assert.ok(paths.has('bank/' + year + '/s' + q.number + '.webp'))
   }
 }
-assert.doesNotMatch(worker, /wangdao\/index\.json|\.stack408/)
-console.log('Verified static Pages build, ' + paths.size + ' public files, 846 questions')
+const units = JSON.parse(readFileSync(root + 'wangdao/index.json', 'utf8'))
+assert.equal(units.length, 101)
+const expected = new Set(['wangdao/index.json'])
+for (const unit of units) {
+  assert.match(unit.id, /^[0-3]-\d+\.\d+$/)
+  for (const question of unit.questions) {
+    assert.match(question.ref, /^[eq]\d+$/)
+    const prefix = 'wangdao/' + unit.id + '/' + question.ref
+    expected.add(prefix + '.webp')
+    expected.add(prefix + '-answer.webp')
+  }
+}
+assert.equal(expected.size, 1 + 2 * 2092)
+assert.deepEqual(new Set([...paths].filter(path => path.startsWith('wangdao/'))), expected)
+assert.ok(worker.includes('"wangdao/index.json"'), 'Book index must work offline')
+assert.doesNotMatch(worker, /\.stack408|"(?:bank|wangdao)\/[^"]+\.webp"/)
+console.log('Verified static Pages build, ' + paths.size + ' public files, 846 exam and 2092 book questions')

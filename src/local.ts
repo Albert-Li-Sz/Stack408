@@ -128,7 +128,7 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
   const units = new Map(books.map((unit) => [unit.id, unit]))
   for (const [id, p] of Object.entries(state.units)) {
     const unit = units.get(id)
-    // Keep private-book progress intact when a public build has no corresponding material.
+    // Retain saved chapters if the book index is temporarily unavailable.
     if (unit) validate(p, unit.questions)
     else if (books.length) throw Error('没有这个章节')
   }

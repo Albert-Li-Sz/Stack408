@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fullBookTitle, prepareBooks } from '../src/bank.ts'
-import { catalog, directory } from '../src/catalog.ts'
+import { catalog } from '../src/catalog.ts'
 import { newAttempt } from '../src/practice.ts'
 
-test('the public directory contains only book and chapter metadata in original order', () => {
-  const raw = JSON.parse(readFileSync('src/bookDirectory.json', 'utf8'))
+const raw = JSON.parse(readFileSync('public/wangdao/index.json', 'utf8'))
+const directory = prepareBooks(raw)
+
+test('the built-in bank groups actual book exercises by full title in original chapter order', () => {
   assert.equal(raw.length, 101)
   assert.equal(new Set(raw.map(row => row.id)).size, raw.length)
   for (const row of raw) {
-    assert.deepEqual(Object.keys(row).sort(), ['book', 'chapter', 'code', 'count', 'id', 'name', 'subject'])
     assert.equal(row.id, row.subject + '-' + row.code)
-    assert.ok(Number.isInteger(row.count) && row.count > 0)
+    assert.ok(row.questions.length > 0)
   }
   const books = catalog(directory, {})
   assert.deepEqual([...books.values()].map(b => [b.title, b.chapters.size, b.sections, b.count]), [
@@ -40,9 +41,12 @@ test('chapter progress stays with its book and counts each answer or self-grade 
   assert.equal(catalog([directory[0], anotherTitle], {}).size, 2)
 })
 
-test('the public directory matches all sections of the local books', {
-  skip: !existsSync('public/wangdao/index.json') && 'Local book material not imported'
-}, () => {
-  const units = prepareBooks(JSON.parse(readFileSync('public/wangdao/index.json', 'utf8')))
-  assert.deepEqual(catalog(units, {}), catalog(directory, {}))
+test('every section in the catalog opens a real question with an answer image', () => {
+  const sections = [...catalog(directory, {}).values()].flatMap(book => [...book.chapters.values()].flat())
+  for (const row of sections) {
+    const unit = directory.find(u => u.id === row.id)
+    assert.equal(unit.questions.length, row.count)
+    assert.equal(unit.questions[0].book, row.book)
+    assert.ok(unit.questions[0].solution.endsWith('-answer.webp'))
+  }
 })

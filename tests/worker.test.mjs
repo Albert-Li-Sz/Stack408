@@ -8,6 +8,7 @@ const script = readFileSync('scripts/worker.js', 'utf8')
   .replace('__SHELL__', '["index.html","assets/index-new.js"]')
   .replace('__BUILD__', 'release')
   .replace('__IMAGES__', 'papers')
+  .replace('__BOOK_IMAGES__', 'books')
 
 function setup({ fail = false, version = 'release' } = {}) {
   const log = []
@@ -27,10 +28,13 @@ function setup({ fail = false, version = 'release' } = {}) {
     }
   }
   const caches = {
-    open: async () => latest,
+    open: async name => {
+      if (name === 'study408-web-release') return latest
+      return { match: async url => new Response(name + ' ' + url) }
+    },
     match: async url => new Response('cached ' + url),
     keys: async () => [
-      'study408-web-oldest', 'study408-web-previous', 'study408-bank-papers', 'another-app', 'study408-web-release'
+      'study408-web-oldest', 'study408-web-previous', 'study408-bank-papers', 'study408-wangdao-books', 'another-app', 'study408-web-release'
     ],
     delete: async key => log.push('delete ' + key)
   }
@@ -76,4 +80,16 @@ test('recovery URL always reaches the network, while normal navigation and old c
   assert.equal(visit('update.html?refresh=1'), undefined)
   assert.match(await (await visit('?q=1')).text(), /release/)
   assert.equal(await (await visit('assets/Markdown-old.js')).text(), 'cached ' + scope + 'assets/Markdown-old.js')
+})
+
+test('adding lecture images keeps previously downloaded exam images in their own cache', async () => {
+  const { dispatch } = setup()
+  for (const [path, key] of [
+    ['bank/2026/1.webp', 'study408-bank-papers'],
+    ['wangdao/0-1.1/q1.webp', 'study408-wangdao-books'],
+    ['wangdao/3-6.5/e1-answer.webp', 'study408-wangdao-books']
+  ]) {
+    const response = await dispatch('fetch', { request: new Request(scope + path) })
+    assert.equal(await response.text(), key + ' ' + scope + path)
+  }
 })

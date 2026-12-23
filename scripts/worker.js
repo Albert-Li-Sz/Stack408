@@ -2,6 +2,8 @@ const prefix = 'study408-'
 const build = '__BUILD__'
 const app = prefix + 'web-' + build
 const images = prefix + 'bank-__IMAGES__'
+const bookImages = prefix + 'wangdao-__BOOK_IMAGES__'
+const imageCache = path => caches.open(path.startsWith('wangdao/') ? bookImages : images)
 const shell = __SHELL__
 const picture = /^(?:bank\/\d{4}\/(?:s?\d+|shared)|wangdao\/[0-3]-\d+\.\d+\/[eq]\d+(?:-answer)?)\.webp$/
 const url = path => new URL(path, self.registration.scope).href
@@ -25,7 +27,7 @@ self.addEventListener('activate', event => {
     // Open tabs can still lazy-load the previous Markdown bundle after activation.
     const previous = keys.filter(key => key.startsWith(prefix + 'web-') && key !== app).at(-1)
     for (const key of keys) {
-      if (key.startsWith(prefix) && key !== app && key !== previous && key !== images) await caches.delete(key)
+      if (key.startsWith(prefix) && ![app, previous, images, bookImages].includes(key)) await caches.delete(key)
     }
     await self.clients.claim()
   })())
@@ -36,7 +38,7 @@ self.addEventListener('fetch', event => {
   const path = req.url.slice(self.registration.scope.length).split('?')[0]
   if (picture.test(path)) {
     event.respondWith((async () => {
-      const cache = await caches.open(images)
+      const cache = await imageCache(path)
       const cached = await cache.match(url(path))
       if (cached) return cached
       const response = await fetch(req)
@@ -62,12 +64,13 @@ self.addEventListener('message', event => {
   const paths = event.data.paths
   if (!Array.isArray(paths) || paths.some(p => typeof p !== 'string' || !p.startsWith('./') || !picture.test(p.slice(2)))) return
   event.waitUntil((async () => {
-    const cache = await caches.open(images)
-    const queue = [...paths]
+    const queue = paths.map(path => path.slice(2))
     let completed = 0
     async function download() {
       while (queue.length) {
-        const href = url(queue.pop())
+        const path = queue.pop()
+        const cache = await imageCache(path)
+        const href = url(path)
         if (!(await cache.match(href))) {
           const response = await fetch(href)
           if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/')) throw Error()

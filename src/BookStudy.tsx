@@ -36,12 +36,12 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
     close()
     window.scrollTo({ top: 0 })
   }
-  function choose(id?: string) {
+  function choose(id: string) {
     const target = books.find(b => b.id === id)
-    // Keep the chosen section across the reload after a local import.
-    setStore(s => target ? chooseBook(s, target) : { ...s, activeUnit: id })
+    if (!target) return
+    setStore(s => chooseBook(s, target))
     close()
-    if (target) window.scrollTo({ top: 0 })
+    window.scrollTo({ top: 0 })
   }
   if (!unit) return <BookCatalog books={books} store={store} browse={browse} open={choose}/>
   const openDirectory = () => browse(unit.book)

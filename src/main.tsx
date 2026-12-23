@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import { prepareBank, prepareBooks } from './bank.ts'
-import { openLocalBooks } from './bookPack.ts'
+import { openLocalBooks } from './legacyBooks.ts'
 import './styles.css'
 import './study.css'
 
@@ -10,27 +10,26 @@ if (location.pathname.endsWith('/update.html')) history.replaceState(history.sta
 
 const root = createRoot(document.getElementById('root')!)
 
+async function readIndex(path: string) {
+  const response = await fetch(path)
+  if (!response.ok) throw Error('无法加载题库索引')
+  return response.json()
+}
+
 async function boot() {
   root.render(
     <div className="loading">
-      <img width="48" src="./logo.svg" alt="正在加载真题" />
+      <img width="48" src="./logo.svg" alt="正在加载题库" />
     </div>
   )
   try {
-    const response = await fetch('./bank/index.json')
-    if (!response.ok) throw Error()
-    const bank = prepareBank(await response.json())
-    const bundled =
-      import.meta.env.HAS_BOOKS &&
-      (await fetch('./wangdao/index.json')
-        .then((r) => {
-          if (!r.ok) throw Error()
-          return r.json()
-        })
-        .then(prepareBooks)
-        .catch(() => null))
-    const books = bundled || (await openLocalBooks().catch(() => []))
-    root.render(<App bank={bank} books={books} />)
+    // Both indexes are small. Images are fetched only when a reader opens a question or solution.
+    const [bank, books, legacy] = await Promise.all([
+      readIndex('./bank/index.json').then(prepareBank),
+      readIndex('./wangdao/index.json').then(prepareBooks).catch(() => []),
+      openLocalBooks().catch(() => [])
+    ])
+    root.render(<App bank={bank} books={books.length ? books : legacy} />)
   } catch {
     root.render(
       <div className="loading">

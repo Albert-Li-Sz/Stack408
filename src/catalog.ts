@@ -1,5 +1,4 @@
-import { fullBookTitle, type Unit } from './bank.ts'
-import rows from './bookDirectory.json' with { type: 'json' }
+import type { Unit } from './bank.ts'
 import { hasAnswer, type Store } from './practice.ts'
 
 type Entry = Omit<Unit, 'questions'> & { count: number }
@@ -13,13 +12,11 @@ type Book = {
   done: number
 }
 
-export const directory: Entry[] = rows.map(row => ({ ...row, book: fullBookTitle(row.book) }))
-
-export function catalog(entries: (Entry | Unit)[], attempts: Store['units']) {
+export function catalog(entries: Unit[], attempts: Store['units']) {
   const books = new Map<string, Book>()
   for (const row of entries) {
     const { id, book: title, subject, chapter, name, code } = row
-    const count = 'questions' in row ? row.questions.length : row.count
+    const count = row.questions.length
     const saved = attempts[id]
     let done = 0
     if (saved) {

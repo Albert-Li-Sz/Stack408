@@ -10,8 +10,12 @@ tmp/
 __pycache__/
 *.log
 
-# Derived local study materials from the four user-supplied books
-public/wangdao/
+# Track only the published question index and image pairs, never the source books.
+*.pdf
+public/wangdao/**
+!public/wangdao/index.json
+!public/wangdao/[0-3]-*.*/
+!public/wangdao/[0-3]-*.*/[qe][0-9]*.webp
 *.stack408
 
 .env

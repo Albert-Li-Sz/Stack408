@@ -2,7 +2,7 @@
 .catalog .paper-title { gap: 12px }
 .catalog .paper-title h1, .lecture .paper-title h1 { white-space: normal; overflow-wrap: anywhere; word-break: keep-all }
 .catalog .paper-title h1, .lecture .paper-title h1, .book-info strong { line-height: 1.45 }
-.shelf-back, .catalog-import button { gap: 6px; min-height: 38px; font-weight: 550; color: var(--deep) }
+.shelf-back { gap: 6px; min-height: 38px; font-weight: 550; color: var(--deep) }
 .book-grid, .unit-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
 .book-grid { gap: 18px }
 .book-card {
@@ -41,16 +41,7 @@
 .book-progress progress::-webkit-progress-bar { background: var(--toggle) }
 .book-progress progress::-webkit-progress-value { background: var(--cover) }
 .book-progress progress::-moz-progress-bar { background: var(--cover) }
-.catalog-import {
-  display: flex; gap: 14px; align-items: center; justify-content: space-between;
-  padding: 4px 0; color: var(--sub); font-size: 13px;
-}
-.book-grid + .catalog-import { margin-top: 14px }
-.catalog-import + .chapter-list { margin-top: 12px }
-.import-dialog strong { display: block; margin-bottom: 9px; font-size: 15px }
-.import-dialog p { color: var(--sub); line-height: 1.8 }
-.import-dialog p:last-of-type { font-size: 13px }
-.import-dialog .btn { margin: 18px 0 12px; width: 100% }
+.catalog-error { margin-top: 30px }
 .chapter-list { display: grid; gap: 15px }
 .chapter-list section { padding: 19px 24px }
 .chapter-list h2 { font-size: 17px; padding-bottom: 12px; border-bottom: 1px solid var(--line) }
@@ -87,8 +78,6 @@
   .unit-list { padding-top: 3px }
   .unit-list button { gap: 7px; padding-inline: 0 }
   .unit-list small { font-size: 12px }
-  .catalog-import { gap: 8px }
-  .catalog-import button { padding-inline: 4px }
   .shelf-back { font-size: 13px }
 }
 @media (max-width: 365px) {

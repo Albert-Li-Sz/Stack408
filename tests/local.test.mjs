@@ -4,7 +4,7 @@ import test from 'node:test'
 import { prepareBank } from '../src/bank.ts'
 import { duration, newAttempt, newStore, openPaper } from '../src/practice.ts'
 import { exportStudy, importStudy, readStudy, statistics } from '../src/local.ts'
-import { parsePack } from '../src/bookPack.ts'
+import { parsePack } from '../src/legacyBooks.ts'
 
 const bank = prepareBank(JSON.parse(readFileSync('public/bank/index.json', 'utf8')))
 const now = 1700000000000

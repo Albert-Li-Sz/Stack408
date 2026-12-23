@@ -6,7 +6,7 @@ import {
 import { bookPosition, letters, sourceLabel, subjects, type Exercise } from './bank.ts'
 import { noteFor } from './notes.ts'
 import { isTesting, validGrade, type Attempt } from './practice.ts'
-import { imageUrl } from './bookPack.ts'
+import { imageUrl } from './legacyBooks.ts'
 import { TutorButton } from './Tutor.tsx'
 import type { Viewer } from './ui.tsx'
 

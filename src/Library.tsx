@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { PersonalAIButton } from './PersonalAI.tsx'
 import { Backup, type BackupProps } from './Backup.tsx'
-import { hasPack } from './bookPack.ts'
-import { RemoveBooks } from './BookImport.tsx'
+import { hasPack } from './legacyBooks.ts'
+import { RemoveLegacyBooks } from './RemoveLegacyBooks.tsx'
 import { statistics } from './local.ts'
 import {
   ArrowRight, BookOpen, BookOpenCheck, Check, ChevronRight, Download, ExternalLink,
@@ -222,7 +222,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
     {!isTesting(store.sessions[store.active]) && <>
       <PersonalAIButton/>
       <Backup store={store} bank={bank} books={books} restore={restore}/>
-      {hasPack() && <RemoveBooks/>}
+      {hasPack() && <RemoveLegacyBooks/>}
     </>}
     <button className="profile-row" onClick={settings}><Settings size={18}/>练习设置<ChevronRight size={17}/></button>
     {offline && first && !(hasPack() && 'unit' in first) && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
@@ -240,7 +240,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
         '通过局域网访问时，请保持电脑和手机在同一网络。离线保存需使用 HTTPS 或本机地址打开正式构建。'}</p>
       <h3><Laptop size={17}/>题库来源</h3>
       <p>2009–2026 年真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
-      <p>非真题按 2027 版王道考研复习指导的书名、章节和原题号编排，讲义可在本机导入。</p>
+      <p>内置 2027 版王道考研复习指导四册共 2,092 道非真题，按原书章节和题号编排。</p>
       <div className="links">
         <a href={source} target="_blank" rel="noreferrer">GitHub 仓库<ExternalLink size={13}/></a>
         <a href={paperPath(year)} target="_blank" rel="noreferrer">当前原卷<ExternalLink size={13}/></a>

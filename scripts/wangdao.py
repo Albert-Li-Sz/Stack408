@@ -182,16 +182,6 @@ def parse_book(i, file, dry, index_only):
     return units
 
 
-def write_directory(data):
-    # The public site only needs titles, chapter numbers and exercise counts.
-    rows = []
-    for unit in data:
-        entry = {key: unit[key] for key in ('id', 'subject', 'book', 'code', 'chapter', 'name')}
-        entry['count'] = len(unit['questions'])
-        rows.append(json.dumps(entry, ensure_ascii=False))
-    (ROOT/'src/bookDirectory.json').write_text('[\n  ' + ',\n  '.join(rows) + '\n]\n', encoding='utf-8')
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('folder', nargs='?', type=Path, default=Path.home()/'Downloads')
@@ -207,7 +197,6 @@ def main():
         data.extend(parse_book(i, files[0], args.check, args.index_only))
     if not args.check:
         (OUT/'index.json').write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':'))+'\n')
-        write_directory(data)
 
 
 if __name__ == '__main__':
