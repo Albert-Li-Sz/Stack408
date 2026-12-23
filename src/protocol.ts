@@ -1,4 +1,28 @@
+export const formats = {
+  chat: { name: 'OpenAI Chat Completions', path: '/chat/completions' },
+  responses: { name: 'OpenAI Responses', path: '/responses' },
+  anthropic: { name: 'Anthropic Messages', path: '/messages' }
+} as const
+export type ApiFormat = keyof typeof formats
+export const efforts = ['default', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+export type Effort = (typeof efforts)[number]
+export const effortLabels: Record<Effort, string> = {
+  default: '跟随模型默认',
+  none: '关闭',
+  minimal: '最低',
+  low: '低',
+  medium: '中',
+  high: '高',
+  xhigh: '超高',
+  max: '最高'
+}
+export function supportsEffort(format: ApiFormat, value: Effort) {
+  return !(format === 'anthropic' && value === 'minimal')
+}
+
 export type Provider = {
+  format: ApiFormat
+  effort: Effort
   id: string
   revision: number
   name: string

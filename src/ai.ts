@@ -1,61 +1,21 @@
 import { letters, sourceLabel, subjects, type Exercise } from './bank.ts'
 import { localImage } from './bookPack.ts'
 import { noteFor } from './notes.ts'
-import { credentials, endpoint } from './providers.ts'
-import { modes, type AskMode, type Model, type Turn } from './protocol.ts'
+import { completion, type Message } from './modelApi.ts'
+import { modes, effortLabels, type Effort, type AskMode, type Model, type Turn } from './protocol.ts'
 
 type Ask = { mode: AskMode; answer: string; text: string }
 
 export const needsImages = (q: Exercise) => !q.stem || !q.choices || !!q.materials.length || !q.answer
 
-export async function completion(baseUrl: string, key: string, payload: unknown, signal?: AbortSignal) {
-  const url = endpoint(baseUrl) + '/chat/completions'
-  const timeout = AbortSignal.timeout(75000)
-  const response = await fetch(url, {
-    method: 'POST',
-    mode: 'cors',
-    credentials: 'omit',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    cache: 'no-store',
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(() => {
-    if (signal?.aborted) throw Error('已取消调用。')
-    if (timeout.aborted) throw Error('模型响应超时，请稍后重试。')
-    throw Error(
-      '连接失败。请检查网络、接口地址，确认服务商允许来自 ' + location.origin + ' 的跨域请求（CORS）。'
-    )
-  })
-  if (!response.ok) {
-    if ([401, 403].includes(response.status)) throw Error('鉴权失败，请检查个人 API 密钥及模型权限。')
-    if (response.status === 429) throw Error('模型服务繁忙或额度不足，请查看服务商账户。')
-    throw Error('模型返回 HTTP ' + response.status + '，请检查接口地址、模型名称和参数。')
-  }
-  const data = await response.json().catch(() => null)
-  const content = data?.choices?.[0]?.message?.content
-  if (typeof content !== 'string' || !content.trim() || content.length > 30000 || content.includes(key))
-    throw Error('未收到有效的 Chat Completions 回复，请检查服务商配置。')
-  return content.trim()
-}
-
-function send(model: Model, messages: unknown[], limit: number, signal?: AbortSignal) {
-  const { key, baseUrl } = credentials(model)
-  return completion(
-    baseUrl,
-    key,
-    {
-      model: model.model,
-      messages,
-      [model.config.tokenField]: limit,
-      stream: false
-    },
-    signal
-  )
-}
 export function testModel(model: Model) {
-  return send(model, [{ role: 'user', content: '请只回复 OK。' }], 256)
+  const effort = model.config.effort
+  return completion(
+    model,
+    [{ role: 'user', content: '请只回复 OK。' }],
+    effort === 'default' ? 256 : 1024,
+    effort
+  )
 }
 
 async function loadImage(path: string, signal?: AbortSignal) {
@@ -88,7 +48,13 @@ const prompts = {
   followup: '结合本题和之前对话，针对追问直接解释，必要时用一个小例子。'
 }
 
-export async function messages(q: Exercise, ask: Ask, history: Turn[], scope: string, image = loadImage) {
+export async function messages(
+  q: Exercise,
+  ask: Ask,
+  history: Turn[],
+  scope: string,
+  image = loadImage
+): Promise<Message[]> {
   const label = sourceLabel(q)
   const note = 'year' in q ? noteFor(q.year, q.number) : null
   const choices = q.choices?.map((v, i) => letters[i] + '. ' + v).join('\n')
@@ -113,7 +79,7 @@ export async function messages(q: Exercise, ask: Ask, history: Turn[], scope: st
   if (includeKey && !q.answer && q.solution) images.push(q.solution)
   const parts = await Promise.all(
     images.map(async (path) => ({
-      type: 'image_url',
+      type: 'image_url' as const,
       image_url: {
         url: await image(path)
       }
@@ -131,7 +97,7 @@ export async function messages(q: Exercise, ask: Ask, history: Turn[], scope: st
       : history
           .filter((t) => t.scope === scope)
           .slice(-3)
-          .flatMap((t) => [
+          .flatMap<Message>((t) => [
             { role: 'user', content: modes[t.mode] + ' ' + t.prompt },
             { role: 'assistant', content: t.reply.slice(0, 3000) }
           ])),
@@ -144,20 +110,32 @@ export async function explain(
   model: Model,
   ask: Ask,
   history: Turn[],
-  signal: AbortSignal
+  signal: AbortSignal,
+  effort: Effort = model.config.effort
 ): Promise<Turn> {
   if (needsImages(q) && !model.vision) throw Error('本题需要支持识图的模型。')
   if (ask.mode === 'mistake' && !ask.answer) throw Error('请先作答，再分析错因。')
   if (ask.mode === 'followup' && !ask.text) throw Error('请先输入问题。')
-  const scope = model.config.id + '@' + model.config.baseUrl
+  const { format, id, baseUrl } = model.config
+  const scope = id + '@' + baseUrl + (format === 'chat' ? '' : '#' + format)
   const input = await messages(q, ask, history, scope, (path) => loadImage(path, signal))
-  const reply = await send(model, input, ask.mode === 'hint' ? 1200 : 4096, signal)
+  const baseLimit = ask.mode === 'hint' ? 1200 : 4096
+  const limit = ['high', 'xhigh', 'max'].includes(effort)
+    ? 8192
+    : ['low', 'medium'].includes(effort)
+      ? 4096
+      : baseLimit
+  const reply = await completion(model, input, limit, effort, signal)
   return {
     id: crypto.randomUUID(),
     scope,
     mode: ask.mode,
     prompt: ask.text,
     reply,
-    model: model.provider + ' · ' + model.model
+    model:
+      model.provider +
+      ' · ' +
+      model.model +
+      (effort === 'default' ? '' : ' · 思考强度 ' + effortLabels[effort])
   }
 }

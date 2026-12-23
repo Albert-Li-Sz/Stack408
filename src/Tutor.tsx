@@ -3,8 +3,16 @@ import { ArrowUp, Brain, Lightbulb, ListChecks, LoaderCircle, Sparkles, Target, 
 import { createStore, del, get, set } from 'idb-keyval'
 import { listProviders, hasKey } from './providers.ts'
 import { explain, needsImages } from './ai.ts'
-import { PersonalAI } from './PersonalAI.tsx'
-import { modes, modelOptions, type Provider, type AskMode, type Thread } from './protocol.ts'
+import { PersonalAI, EffortSelect } from './PersonalAI.tsx'
+import {
+  modes,
+  modelOptions,
+  formats,
+  type Effort,
+  type Provider,
+  type AskMode,
+  type Thread
+} from './protocol.ts'
 import { sourceLabel, type Exercise } from './bank.ts'
 import { Modal } from './ui.tsx'
 
@@ -35,6 +43,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
   const suitable = models.filter((m) => !needsVision || m.vision)
   const first = suitable.find((m) => hasKey(m.config)) ?? suitable[0] ?? models[0]
   const [id, setId] = useState<string>()
+  const [effort, setEffort] = useState<Effort>()
   const model = models.find((m) => m.id === id) ?? first
   const [text, write] = useState('')
   const [error, setError] = useState('')
@@ -51,6 +60,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
   useEffect(() => {
     if (settings) {
       setShare(false)
+      setEffort(undefined)
       return
     }
     setError('')
@@ -93,7 +103,8 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
         model,
         { mode, answer, text: mode === 'followup' ? text.trim() : '' },
         thread.turns,
-        controller.signal
+        controller.signal,
+        effort
       )
       if (controller.signal.aborted) return
       const data = { turns: [...thread.turns, turn].slice(-20) }
@@ -139,6 +150,8 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
             disabled={!!waiting}
             onChange={(e) => {
               setShare(false)
+              setEffort(undefined)
+              setError('')
               setId(e.target.value)
               try {
                 localStorage.setItem(preference, e.target.value)
@@ -158,6 +171,20 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           <button className="model-settings" disabled={!!waiting} onClick={() => configure(true)}>
             个人 AI 配置
           </button>
+        </div>
+      )}
+      {model && (
+        <div className="tutor-effort">
+          <span>{formats[model.config.format].name}</span>
+          <EffortSelect
+            format={model.config.format}
+            value={effort ?? model.config.effort}
+            disabled={!!waiting}
+            change={(v) => {
+              setEffort(v)
+              setError('')
+            }}
+          />
         </div>
       )}
       {model && (

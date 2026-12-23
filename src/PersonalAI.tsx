@@ -14,10 +14,54 @@ import {
 import { Modal } from './ui.tsx'
 import { listProviders, deleteProvider, saveProvider, hasKey, forgetKey, keptInTab } from './providers.ts'
 import { testModel } from './ai.ts'
-import { modelOptions, type Provider } from './protocol.ts'
+import {
+  modelOptions,
+  formats,
+  efforts,
+  effortLabels,
+  supportsEffort,
+  type ApiFormat,
+  type Effort,
+  type Provider
+} from './protocol.ts'
 import './personal-ai.css'
 
 type Editor = 'new' | Provider
+
+export function EffortSelect({
+  format,
+  value,
+  change,
+  disabled
+}: {
+  format: ApiFormat
+  value: Effort
+  change: (v: Effort) => void
+  disabled?: boolean
+}) {
+  return (
+    <label className="effort-select">
+      思考强度
+      <select
+        aria-label="思考强度"
+        name="effort"
+        value={value}
+        disabled={disabled}
+        onChange={(e) => change(e.target.value as Effort)}
+      >
+        {efforts
+          .filter((item) => supportsEffort(format, item))
+          .map((item) => (
+            <option value={item} key={item}>
+              {effortLabels[item]}
+              {item === 'default' ? '' : ' · ' + item}
+            </option>
+          ))}
+      </select>
+    </label>
+  )
+}
+
 export function PersonalAIButton() {
   const [editing, set] = useState(false)
   return (
@@ -34,7 +78,15 @@ export function PersonalAIButton() {
 
 export function PersonalAI({ close }: { close: () => void }) {
   const [providers, setProviders] = useState<Provider[]>()
-  const [editor, edit] = useState<Editor>()
+  const [editor, setEditor] = useState<Editor>()
+  const [format, setFormat] = useState<ApiFormat>('chat')
+  const [effort, setEffort] = useState<Effort>('default')
+  function edit(target: Editor | undefined) {
+    const previous = target && target !== 'new' ? target : undefined
+    setFormat(previous?.format ?? 'chat')
+    setEffort(previous?.effort ?? 'default')
+    setEditor(target)
+  }
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
@@ -94,6 +146,8 @@ export function PersonalAI({ close }: { close: () => void }) {
       const list = saveProvider(
         adding ? undefined : editor,
         {
+          format,
+          effort,
           name: String(input.get('name')),
           baseUrl: String(input.get('baseUrl')),
           models,
@@ -120,7 +174,7 @@ export function PersonalAI({ close }: { close: () => void }) {
       <div className="personal-intro">
         <KeyRound size={21} />
         <div>
-          <b>使用自己的 OpenAI 兼容服务</b>
+          <b>使用自己的模型服务</b>
           <p>浏览器直连你的服务商。本站不提供密钥或额度，测试和讲解费用由你承担。</p>
         </div>
       </div>
@@ -148,12 +202,37 @@ export function PersonalAI({ close }: { close: () => void }) {
               defaultValue={existing?.name}
             />
           </label>
+          <div className="api-format-row">
+            <label>
+              API 格式
+              <select
+                name="format"
+                aria-label="API 格式"
+                value={format}
+                onChange={(e) => {
+                  const next = e.target.value as ApiFormat
+                  setFormat(next)
+                  if (!supportsEffort(next, effort)) setEffort('default')
+                }}
+              >
+                {Object.entries(formats).map(([id, api]) => (
+                  <option value={id} key={id}>
+                    {api.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <EffortSelect format={format} value={effort} change={setEffort} />
+          </div>
+          <p className="field-tip">默认不发送强度参数。可用档位取决于模型，较高强度可能增加耗时和费用。</p>
           <label>
             接口地址
             <input
               name="baseUrl"
               type="url"
-              placeholder="https://api.example.com/v1"
+              placeholder={
+                format === 'anthropic' ? 'https://api.anthropic.com/v1' : 'https://api.example.com/v1'
+              }
               maxLength={500}
               required
               defaultValue={existing?.baseUrl}
@@ -162,7 +241,8 @@ export function PersonalAI({ close }: { close: () => void }) {
             />
           </label>
           <p className="field-tip">
-            填写 HTTPS 接口地址，自动补上 /chat/completions。服务商需允许 {location.origin} 跨域访问（CORS）。
+            可填写完整地址或以 /v1 结尾的基础地址，自动补上 {formats[format].path}。服务商需允许{' '}
+            {location.origin} 跨域访问（CORS）。
           </p>
           <label>
             API 密钥
@@ -195,13 +275,15 @@ export function PersonalAI({ close }: { close: () => void }) {
               <input type="checkbox" name="vision" defaultChecked={existing?.vision ?? false} />
               支持识图
             </label>
-            <label>
-              输出参数
-              <select name="tokenField" defaultValue={existing?.tokenField || 'max_completion_tokens'}>
-                <option value="max_completion_tokens">max_completion_tokens</option>
-                <option value="max_tokens">max_tokens</option>
-              </select>
-            </label>
+            {format === 'chat' && (
+              <label>
+                输出参数
+                <select name="tokenField" defaultValue={existing?.tokenField || 'max_completion_tokens'}>
+                  <option value="max_completion_tokens">max_completion_tokens</option>
+                  <option value="max_tokens">max_tokens</option>
+                </select>
+              </label>
+            )}
           </div>
           <div className="personal-options">
             <label>
@@ -244,7 +326,13 @@ export function PersonalAI({ close }: { close: () => void }) {
                 <strong>{p.name}</strong>
                 <span className="tag type">{p.vision ? '支持识图' : '文字模型'}</span>
               </div>
-              <p>{p.baseUrl}</p>
+              <p className="api-config-label">
+                {formats[p.format].name} · 思考强度 {effortLabels[p.effort]}
+              </p>
+              <p>
+                {p.baseUrl}
+                {formats[p.format].path}
+              </p>
               <p>{p.models.join('、')}</p>
               <p>
                 {!hasKey(p) ? '尚需填写密钥' : keptInTab(p) ? '密钥保留至本次会话结束' : '密钥仅在本页内存中'}
@@ -310,7 +398,7 @@ export function PersonalAI({ close }: { close: () => void }) {
                       </option>
                     ))}
                   </select>
-                  <p>将向该模型发送一次简短请求，可能产生费用。不会发送题目或历史对话。</p>
+                  <p>将按当前思考强度发送一次简短请求，可能产生费用。不会发送题目或历史对话。</p>
                   <div>
                     <button disabled={saving} onClick={reset}>
                       取消

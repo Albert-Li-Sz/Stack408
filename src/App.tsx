@@ -14,6 +14,8 @@ import { QuestionPanel } from './QuestionPanel.tsx'
 import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, TimerPanel, type Viewer } from './ui.tsx'
 
 import { useStudy } from './useStudy.ts'
+const siteName = 'Albert_Li的408刷题站'
+
 type Overlay = 'switch' | 'start' | 'settings' | 'me' | 'pause' | 'sheet' | 'submit' | 'results' | 'restart' | 'menu' | null
 
 export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
@@ -45,7 +47,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', store.dark ? '#1c2428' : '#ffffff')
   }, [store.dark])
   useEffect(() => {
-    document.title = (page === 'practice' ? year + ' 年真题 · 第 ' + current + ' 题' : pages[page].label) + ' - 408 刷题'
+    document.title = (page === 'practice' ? year + ' 年真题 · 第 ' + current + ' 题' : pages[page].label) + ' - ' + siteName
   }, [year, current, page])
   useEffect(() => {
     if ((paused || mode === 'exam') && !due) return
@@ -209,8 +211,8 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   return <div className={focus ? 'workspace focus' : 'workspace'} style={{ '--reading': store.fontSize + 'px' } as CSSProperties}>
     {!focus && <header className="site-header">
       <div className="container top-row">
-        <button className="brand" onClick={() => navigate('practice')} aria-label="408 刷题首页">
-          <img src="./logo.svg" alt=""/><b>408</b>刷题
+        <button className="brand" onClick={() => navigate('practice')} aria-label={siteName + '首页'}>
+          <img src="./logo.svg" alt=""/><span>{siteName}</span>
         </button>
         <nav aria-label="主导航">{locked ? <span className="locked">模拟考试中 · 交卷后可切换练习</span> : nav}</nav>
         <div className="tools">
@@ -283,7 +285,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
           {!focus && <aside><TimerPanel {...timerProps}/>{sheet}</aside>}
         </div>
       </main>}
-    {overlay === 'menu' && <Modal title="408 刷题" close={close} className="nav-dialog"><nav>{nav}
+    {overlay === 'menu' && <Modal title={siteName} close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
     {overlay === 'me' && <Profile bank={bank} books={books} restore={recover} items={page === 'books' && books.length ? (books.find(u => u.id === store.activeUnit) || books[0]).questions : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
