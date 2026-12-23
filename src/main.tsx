@@ -5,6 +5,9 @@ import { openLocalBooks } from './bookPack.ts'
 import './styles.css'
 import './study.css'
 
+// Keep bookmarks and subsequent offline launches on the regular entry point.
+if (location.pathname.endsWith('/update.html')) history.replaceState(history.state, '', './')
+
 const root = createRoot(document.getElementById('root')!)
 
 async function boot() {

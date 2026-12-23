@@ -14,6 +14,7 @@ import { QuestionPanel } from './QuestionPanel.tsx'
 import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, TimerPanel, type Viewer } from './ui.tsx'
 
 import { useStudy } from './useStudy.ts'
+import { SiteUpdate } from './SiteUpdate.tsx'
 const siteName = 'Albert_Li的408刷题站'
 
 type Overlay = 'switch' | 'start' | 'settings' | 'me' | 'pause' | 'sheet' | 'submit' | 'results' | 'restart' | 'menu' | null
@@ -231,6 +232,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       </div>
     </header>}
     {warning && <div role="alert" className="warning">{warning}</div>}
+    {!locked && !warning && !focus && <SiteUpdate/>}
     {page === 'books' ? <BookStudy books={books} store={store} setStore={setStore} view={setViewer}/> :
       page !== 'practice' ? <Library key={page} page={page} bank={bank} store={store} select={select}
       books={books} openBook={(id, n) => {
@@ -290,7 +292,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       </main>}
     {overlay === 'menu' && <Modal title={siteName} close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
-    {overlay === 'me' && <Profile bank={bank} books={books} restore={recover} items={page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
+    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
     {overlay === 'switch' && <Papers bank={bank} store={store} select={select} close={close}/>}
     {overlay === 'pause' && <PauseDialog paper={paper} resume={close}/>}

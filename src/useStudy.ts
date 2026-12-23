@@ -7,8 +7,14 @@ function load(bank: Bank, books: Unit[]) {
   const fresh = () => newStore(Math.max(...Object.keys(bank).map(Number)))
   try {
     const raw = localStorage.getItem(storageKey)
-    const store = raw === null ? fresh() : readStudy(JSON.parse(raw), bank, books, Date.now())
-    return { store, raw }
+    if (raw === null) return { store: fresh(), raw }
+    const input = JSON.parse(raw)
+    const store = readStudy(input, bank, books, Date.now())
+    // Validation can reorder fields. Merely opening a second tab must not
+    // rewrite another tab's progress. An expired exam still needs committing.
+    const submitted = Object.entries(store.sessions).some(([id, paper]) =>
+      paper.submitted != null && input.sessions[id].submitted == null)
+    return { store, raw, submitted }
   } catch {
     return { store: fresh(), raw: undefined }
   }
@@ -45,6 +51,7 @@ export function useStudy(bank: Bank, books: Unit[]) {
   }
 
   useEffect(() => {
+    if (store === initial.store && initial.raw && !initial.submitted) return
     persist(store)
   }, [store])
   function restore(state: Store) {

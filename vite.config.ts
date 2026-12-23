@@ -41,7 +41,7 @@ export default defineConfig(({ mode }) => {
                 .slice(dir.length + 1)
                 .replaceAll('\\', '/')
             )
-            .filter((path) => path !== 'sw.js')
+            .filter((path) => path !== 'sw.js' && path !== 'update.html')
             .sort()
           const shell = files.filter((path) => !path.endsWith('.webp'))
           const hash = (paths: string[]) => {
@@ -49,9 +49,18 @@ export default defineConfig(({ mode }) => {
             for (const path of paths) value.update(path).update(readFileSync(join(dir, path)))
             return value.digest('hex').slice(0, 12)
           }
+          const build = hash(shell)
+          const indexPath = join(dir, 'index.html')
+          const index = readFileSync(indexPath, 'utf8').replace(
+            '</head>', '<meta name="stack408-build" content="' + build + '" />\n  </head>'
+          )
+          writeFileSync(indexPath, index)
+          // A separate path escapes older cache-first workers, which ignore the query string.
+          // Keep this entry out of the offline shell so it always goes to the network.
+          writeFileSync(join(dir, 'update.html'), index)
           const worker = readFileSync('scripts/worker.js', 'utf8')
             .replace('__SHELL__', JSON.stringify(shell))
-            .replace('__BUILD__', hash(shell))
+            .replace('__BUILD__', build)
             .replace('__IMAGES__', hash(files.filter((path) => path.endsWith('.webp'))))
           writeFileSync(join(dir, 'sw.js'), worker)
         }

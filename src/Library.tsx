@@ -12,6 +12,7 @@ import { subjects, preview, sourceLabel, questionsFor, source, paperPath, type E
 import { summarize, sessionKey, isTesting, formatTime, type Mode, type Store } from './practice.ts'
 import { Modal } from './ui.tsx'
 import { downloadPaper, offline } from './offline.ts'
+import { SiteUpdate } from './SiteUpdate.tsx'
 
 export const pages = {
   practice: { label: '真题练习', icon: BookOpen },
@@ -188,8 +189,8 @@ export function Preferences({ store, change, close }: {
   </Modal>
 }
 
-export function Profile({ close, items, store, bank, books, restore, settings }: BackupProps & {
-  close: () => void, items: Exercise[], settings: () => void
+export function Profile({ close, items, store, bank, books, restore, settings, canUpdate }: BackupProps & {
+  close: () => void, items: Exercise[], settings: () => void, canUpdate: boolean
 }) {
   const stats = statistics(store, bank, books)
   const [progress, setProgress] = useState<number | 'error' | 'done'>()
@@ -231,6 +232,7 @@ export function Profile({ close, items, store, bank, books, restore, settings }:
       }}><Download size={18}/>{progress === 'done' ? material + '已离线保存' : progress === 'error' ?
         '离线保存失败，点击重试' : typeof progress === 'number' ? '保存中 ' + progress + '%' : '离线保存 ' + material}
     </button>}
+    {offline && canUpdate && <SiteUpdate profile/>}
     <div className="profile-info">
       <h3><Smartphone size={17}/>手机刷题</h3>
       <p>用手机浏览器打开网页即可练习。电脑和手机分别保存记录，可用进度备份手动迁移。</p>

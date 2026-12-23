@@ -16,7 +16,13 @@ npm run build:pages
 
 主仓库使用 [Pages 自定义工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。在仓库的 Settings → Pages 将来源设为 GitHub Actions，然后在 Actions → Publish Stack408 → Run workflow 选择 `main` 发布。后续推送不自动发布。工作流先测试与构建，仅上传 `dist-pages/`，部署步骤无需任何用户 AI 凭据。部署后可在 [线上站点](https://albert-li-sz.github.io/Stack408/) 检查真题首页、手机导航和离线保存。
 
-在电脑本地运行 `npm run preview -- --outDir dist-pages` 可预览发布版。另一个预览已占用端口时按终端显示的地址访问。网页更新后，如仍出现旧界面，关闭该站点所有标签页再打开。清理整个站点的数据会删除本机记录，请先备份。
+在电脑本地运行 `npm run preview -- --outDir dist-pages` 可预览发布版。另一个预览已占用端口时按终端显示的地址访问。
+
+## 刷新到新版
+
+在「我的学习」中点「检查更新」。新版本的离线资源准备完成后，点「刷新使用新版」即可。考试期间不会提示刷新。请只在一个标签页中答题。若页面提示进度保存失败，请先导出备份。刷新后仅保存在内存中的 AI 密钥需要重填。
+
+旧版没有检查按钮时，联网打开[更新入口](https://albert-li-sz.github.io/Stack408/update.html)。该路径不在离线缓存中，打开后回到原站点地址，沿用这个浏览器的学习数据。无需清理网站数据或卸载主屏幕应用。
 
 ## 换设备或站点
 

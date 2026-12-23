@@ -590,3 +590,10 @@ select { cursor: pointer; color: var(--text); background-color: var(--surface); 
   .book-judge .btn { padding-inline: 11px }
 }
 .score-note { font-size: 13px; color: var(--sub); padding: 10px 13px; background: var(--soft); border-radius: 8px; margin-bottom: 15px }
+
+.site-update {
+  display: flex; align-items: center; justify-content: center; gap: 15px;
+  background: var(--pale); color: var(--deep); padding: 3px 12px; font-size: 13px;
+}
+.site-update button { min-height: 36px; gap: 5px; font-weight: 650 }
+.site-update button:last-child { min-width: 32px }

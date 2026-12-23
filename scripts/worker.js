@@ -1,18 +1,31 @@
 const prefix = 'study408-'
-const app = prefix + 'web-__BUILD__'
+const build = '__BUILD__'
+const app = prefix + 'web-' + build
 const images = prefix + 'bank-__IMAGES__'
 const shell = __SHELL__
 const picture = /^(?:bank\/\d{4}\/(?:s?\d+|shared)|wangdao\/[0-3]-\d+\.\d+\/[eq]\d+(?:-answer)?)\.webp$/
 const url = path => new URL(path, self.registration.scope).href
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(app).then(cache => cache.addAll(shell.map(path =>
-    new Request(url(path), { cache: 'reload' })))))
+  event.waitUntil((async () => {
+    const cache = await caches.open(app)
+    await cache.addAll(shell.map(path => new Request(url(path), { cache: 'reload' })))
+    // A CDN can briefly serve the previous HTML while a deploy is propagating.
+    const html = await cache.match(url('index.html'))
+    if (!html || !(await html.text()).includes('name="stack408-build" content="' + build + '"')) {
+      throw Error('The offline entry does not match this build')
+    }
+    // Switch future navigations only once a complete replacement is available.
+    await self.skipWaiting()
+  })())
 })
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
-      if (key.startsWith(prefix) && key !== app && key !== images) await caches.delete(key)
+    const keys = await caches.keys()
+    // Open tabs can still lazy-load the previous Markdown bundle after activation.
+    const previous = keys.filter(key => key.startsWith(prefix + 'web-') && key !== app).at(-1)
+    for (const key of keys) {
+      if (key.startsWith(prefix) && key !== app && key !== previous && key !== images) await caches.delete(key)
     }
     await self.clients.claim()
   })())
@@ -34,11 +47,17 @@ self.addEventListener('fetch', event => {
     })())
   } else if (shell.includes(path) || path === '') {
     event.respondWith(caches.open(app).then(async cache => (await cache.match(url(path || 'index.html'))) || fetch(req)))
+  } else if (path.startsWith('assets/')) {
+    event.respondWith(caches.match(url(path)).then(cached => cached || fetch(req)))
   }
 })
 
-// Cache a paper only when explicitly requested. Report success after all writes finish.
 self.addEventListener('message', event => {
+  if (event.data?.type === 'version') {
+    event.ports[0]?.postMessage(build)
+    return
+  }
+  // Explicit offline downloads report success after all writes finish.
   if (event.data?.type !== 'download') return
   const paths = event.data.paths
   if (!Array.isArray(paths) || paths.some(p => typeof p !== 'string' || !p.startsWith('./') || !picture.test(p.slice(2)))) return
