@@ -1,4 +1,5 @@
-import { bookItems, type Bank, type BookQuestion, type Exercise, type Question, type Unit } from './bank.ts'
+import { englishById, englishId, type EnglishPaper } from './english.ts'
+import { bookItems, type EnglishLevel, type EnglishQuestion, type Bank, type BookQuestion, type Exercise, type Question, type Unit } from './bank.ts'
 
 export type Mode = 'practice' | 'exam'
 export type Attempt = {
@@ -13,9 +14,15 @@ export type Attempt = {
   submitted?: number
 }
 export type Paper = Attempt & { year: number }
+export type EnglishAttempt = Paper & { level: EnglishLevel }
+export type Course = 'english' | 'cs'
 export type Summary = ReturnType<typeof summarize>
 export type Store = {
   active: string
+  course?: Course
+  english: Record<string, EnglishAttempt>
+  englishActive?: string
+  englishLevel?: EnglishLevel
   subject: number
   across: boolean
   mockSubject: number
@@ -27,7 +34,7 @@ export type Store = {
   inBook?: boolean
   favorites: string[]
   mistakes: string[]
-  history: (Summary & { year: number, mode: Mode, time: number, elapsed: number })[]
+  history: (Summary & { level?: EnglishLevel, year: number, mode: Mode, time: number, elapsed: number })[]
   dark: boolean
   fontSize: number
   original: boolean
@@ -52,7 +59,7 @@ export function newPaper(year: number, mode: Mode, now: number): Paper {
 export function newStore(year: number): Store {
   const active = sessionKey(year, 'practice')
   return {
-    active, units: {}, subject: -1, across: false, mockSubject: -1, mockAcross: false, sessions: { [active]: newPaper(year, 'practice', 0) },
+    active, english: {}, units: {}, subject: -1, across: false, mockSubject: -1, mockAcross: false, sessions: { [active]: newPaper(year, 'practice', 0) },
     favorites: [], mistakes: [], history: [], dark: false, fontSize: 17, original: false
   }
 }
@@ -163,7 +170,43 @@ export function submitExam(store: Store, paper: Paper, bank: Bank, now: number):
   return { ...next, mistakes: checkMistakes(store.mistakes, done, bank[paper.year]) }
 }
 
+export function editEnglish(s: Store, p: EnglishAttempt, graded: EnglishQuestion[] = []): Store {
+  const key = englishId(p.level, p.year) + '-' + p.mode
+  return { ...s, english: { ...s.english, [key]: p },
+    mistakes: graded.length ? checkMistakes(s.mistakes, p, graded) : s.mistakes }
+}
+
+export function openEnglish(s: Store, exam: EnglishPaper, mode: Mode, now: number, n?: number, retry = false): Store {
+  const key = exam.id + '-' + mode
+  const prior = s.english[key] ?? { ...newPaper(exam.year, mode, now), level: exam.level }
+  const p = { ...prior, current: n ?? prior.current }
+  if (retry && mode === 'practice' && exam.questions[p.current - 1].answer) {
+    p.answers = { ...p.answers }
+    delete p.answers[p.current]
+  }
+  return editEnglish({ ...s, course: 'english', inBook: false, englishActive: key, englishLevel: exam.level }, p)
+}
+
+export function restartEnglish(s: Store, now: number): Store {
+  const p = s.english[s.englishActive!]
+  const exam = englishById.get(englishId(p.level, p.year))!
+  const summary = summarize(p, exam.questions)
+  const entry = { ...summary, time: now, year: p.year, level: p.level, mode: p.mode, elapsed: p.elapsed }
+  const history = summary.answered || p.submitted ? [entry, ...s.history] : s.history
+  return editEnglish({ ...s, history }, { ...newPaper(p.year, p.mode, now), level: p.level })
+}
+
+export function submitEnglish(s: Store, p: EnglishAttempt, now: number): Store {
+  if (!isTesting(p)) return s
+  const submitted = Math.min(now, p.deadline!)
+  const done = { ...p, updated: submitted, submitted, elapsed: duration - remaining(p, now) }
+  return editEnglish(s, done, englishById.get(englishId(p.level, p.year))!.questions)
+}
+
 export function finishExpired(store: Store, bank: Bank, now: number) {
+  for (const paper of Object.values(store.english)) {
+    if (isTesting(paper) && remaining(paper, now) === 0) store = submitEnglish(store, paper, now)
+  }
   for (const paper of Object.values(store.sessions)) {
     if (isTesting(paper) && remaining(paper, now) === 0) store = submitExam(store, paper, bank, now)
   }

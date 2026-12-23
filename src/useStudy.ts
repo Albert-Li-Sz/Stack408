@@ -13,7 +13,8 @@ function load(bank: Bank, books: Unit[]) {
     // Validation can reorder fields. Merely opening a second tab must not
     // rewrite another tab's progress. An expired exam still needs committing.
     const submitted = Object.entries(store.sessions).some(([id, paper]) =>
-      paper.submitted != null && input.sessions[id].submitted == null)
+      paper.submitted != null && input.sessions[id].submitted == null) ||
+      Object.entries(store.english).some(([id, p]) => p.submitted != null && !input.english[id].submitted)
     return { store, raw, submitted }
   } catch {
     return { store: fresh(), raw: undefined }

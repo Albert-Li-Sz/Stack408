@@ -3,9 +3,13 @@ import {
   ArrowLeftRight, BookOpen, ChevronDown, FilePenLine, Keyboard, LayoutGrid, Maximize,
   Menu, Minimize, Moon, Settings, Sun, X, Check, ArrowLeft, ArrowRight
 } from 'lucide-react'
+import { Courses, CourseBar } from './Courses.tsx'
+import { EnglishStudy } from './EnglishStudy.tsx'
+import { EnglishLibrary } from './EnglishLibrary.tsx'
+import { englishById, englishId } from './english.ts'
 import { questionsFor, sequenceFor, type Bank, type Unit } from './bank.ts'
 import {
-  chooseBook, duration, finishExpired, hasAnswer, isTesting, openPaper, restart,
+  chooseBook, duration, finishExpired, hasAnswer, isTesting, openEnglish, openPaper, restart,
   sessionKey, submitExam, summarize, toggle, update, type Mode, type Paper, type Store
 } from './practice.ts'
 import { Library, pages, Papers, Preferences, Profile, type Page } from './Library.tsx'
@@ -30,7 +34,10 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const [now, setNow] = useState(Date.now)
   const paper = store.sessions[store.active]
   const { year, mode, current } = paper
-  const locked = isTesting(paper)
+  const { course } = store
+  const english = store.englishActive ? store.english[store.englishActive] : undefined
+  const locked = isTesting(paper) || !!(english && isTesting(english))
+  const activeEnglish = english && englishById.get(englishId(english.level, english.year))
   const subject = mode === 'practice' ? store.subject : -1
   const across = mode === 'practice' && store.across
   const items = questionsFor(bank, year, subject)
@@ -39,7 +46,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const index = sequence.indexOf(q)
   const stats = summarize(paper, items)
   const selectedCount = isTesting(paper) ? items.filter(item => item.answer).length : items.length
-  const paused = page !== 'practice' || (overlay !== null && !['sheet', 'me', 'settings'].includes(overlay))
+  const paused = course !== 'cs' || page !== 'practice' || (overlay !== null && !['sheet', 'me', 'settings'].includes(overlay))
   const due = Object.values(store.sessions).some(isTesting)
   const close = () => setOverlay(null)
 
@@ -48,8 +55,11 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', store.dark ? '#1c2428' : '#ffffff')
   }, [store.dark])
   useEffect(() => {
-    document.title = (page === 'practice' ? year + ' 年真题 · 第 ' + current + ' 题' : pages[page].label) + ' - ' + siteName
-  }, [year, current, page])
+    const title = page !== 'practice' || !course ? pages[page].label : course === 'cs' ?
+      year + ' 年 408 · 第 ' + current + ' 题' : activeEnglish ?
+        activeEnglish.title + ' · 第 ' + english!.current + ' 题' : '英语真题'
+    document.title = title + ' - ' + siteName
+  }, [year, current, page, course, activeEnglish, english?.current])
   useEffect(() => {
     if ((paused || mode === 'exam') && !due) return
     let last = Date.now()
@@ -114,6 +124,14 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
     setFocus(false)
     close()
     window.scrollTo({ top: 0 })
+  }
+  function enter(p: Page) {
+    if (locked) return
+    change({ course: undefined, englishActive: undefined })
+    navigate(p)
+  }
+  function remove(name: 'mistakes' | 'favorites', id: string) {
+    change({ [name]: store[name].filter(x => x !== id) })
   }
   function go(n: number) {
     edit({ current: n })
@@ -189,10 +207,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const timerProps = { paper, now, pause: () => setOverlay('pause') }
   const nav = (Object.keys(pages) as Page[]).map(p => {
     const { icon: Icon, label } = pages[p]
-    return <button key={p} aria-current={page === p ? 'page' : undefined} onClick={() => {
-      if (p === 'books') change({ bookTitle: undefined, activeUnit: undefined })
-      navigate(p)
-    }}>
+    return <button key={p} aria-current={page === p ? 'page' : undefined} onClick={() => enter(p)}>
       <Icon size={18} />{label}
     </button>
   })
@@ -209,7 +224,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   return <div className={focus ? 'workspace focus' : 'workspace'} style={{ '--reading': store.fontSize + 'px' } as CSSProperties}>
     {!focus && <header className="site-header">
       <div className="container top-row">
-        <button className="brand" onClick={() => navigate('practice')} aria-label={siteName + '首页'}>
+        <button className="brand" onClick={() => enter('practice')} aria-label={siteName + '首页'}>
           <img src="./logo.svg" alt=""/><span>{siteName}</span>
         </button>
         <nav aria-label="主导航">{locked ? <span className="locked">模拟考试中 · 交卷后可切换练习</span> : nav}</nav>
@@ -227,7 +242,21 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
     </header>}
     {warning && <div role="alert" className="warning">{warning}</div>}
     {!locked && !warning && !focus && <SiteUpdate/>}
-    {page === 'books' ? <BookStudy books={books} store={store} setStore={setStore} view={setViewer}/> :
+    {course && !locked && !focus && <CourseBar page={page} course={course} back={() => enter(page)}/>}
+    {!course ? <Courses page={page} store={store} yearCount={Object.keys(bank).length}
+      choose={course => {
+        change({ course, englishActive: undefined, ...(page === 'books' ? { bookTitle: undefined, activeUnit: undefined } : {}) })
+        window.scrollTo(0, 0)
+      }}/> :
+      course === 'english' ? page === 'practice' || page === 'books' ?
+        <EnglishStudy key={round} store={store} setStore={setStore} view={setViewer}/> :
+        <EnglishLibrary page={page} store={store} remove={remove} browse={() => navigate('practice')}
+          open={(exam, mode, n, retry) => {
+            const time = Date.now()
+            setStore(s => openEnglish(s, exam, mode, time, n, retry))
+            navigate('practice')
+          }}/> :
+      page === 'books' ? <BookStudy books={books} store={store} setStore={setStore} view={setViewer}/> :
       page !== 'practice' ? <Library key={page} page={page} bank={bank} store={store} select={select}
       books={books} openBook={(id, n) => {
         const unit = books.find(u => u.id === id)
@@ -237,7 +266,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
           navigate('books')
         }
       }}
-      remove={(name, id) => change({ [name]: store[name].filter(x => x !== id) })}/> :
+      remove={remove}/> :
       <main className="container">
         <div className="paper-bar">
           <div className="paper-title">
@@ -287,7 +316,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       </main>}
     {overlay === 'menu' && <Modal title={siteName} close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
-    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
+    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={!course ? [] : course === 'english' ? activeEnglish?.questions ?? [] : page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : page === 'practice' ? bank[year] : []} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
     {overlay === 'switch' && <Papers bank={bank} store={store} select={select} close={close}/>}
     {overlay === 'pause' && <PauseDialog paper={paper} resume={close}/>}

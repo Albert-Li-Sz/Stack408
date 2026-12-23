@@ -38,6 +38,18 @@ export type BookQuestion = Omit<Question, 'year'> & {
   unit: string, book: string, chapter: number, section: number, printed: number, kind: PrintedItem['kind']
   mock?: number, promptNote?: string, answerNote?: string
 }
+export type EnglishLevel = 1 | 2
+export type EnglishQuestion = Question & {
+  level: EnglishLevel
+  section: string
+  options?: string
+}
+export function isEnglish(q: Exercise): q is EnglishQuestion {
+  return 'level' in q
+}
+export function englishName(level: EnglishLevel, year: number) {
+  return year < 2010 ? '统考英语' : level === 1 ? '英语一' : '英语二'
+}
 export type Exercise = Question | BookQuestion
 export type Unit = Omit<SourceUnit, 'questions'> & { mock?: number, questions: BookQuestion[] }
 
@@ -183,6 +195,7 @@ export function bookPosition(q: BookQuestion) {
 }
 
 export function sourceLabel(q: Exercise) {
+  if (isEnglish(q)) return q.year + ' 年' + englishName(q.level, q.year) + ' · ' + q.section + ' · 第 ' + q.number + ' 题'
   if ('book' in q) return q.book + ' · ' + bookPosition(q)
   return q.year + ' 年第 ' + q.number + ' 题'
 }

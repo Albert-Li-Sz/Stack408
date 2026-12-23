@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { subjects, type Bank, type Unit, type Exercise } from './bank.ts'
+import { englishById, englishId, englishQuestions } from './english.ts'
+import { isEnglish, subjects, type Bank, type Unit, type Exercise } from './bank.ts'
 import {
   finishExpired,
   isTesting,
@@ -32,7 +33,13 @@ const paper = attempt.extend({
   deadline: counter.optional(),
   submitted: counter.optional()
 })
+const level = z.union([z.literal(1), z.literal(2)])
+const englishKey = z.string().regex(/^en-[12]-\d{4}-(exam|practice)$/)
 const schema = z.object({
+  course: z.enum(['english', 'cs']).optional(),
+  englishLevel: level.optional(),
+  englishActive: englishKey.optional(),
+  english: z.record(englishKey, paper.extend({ level })).default({}),
   active: z.string().max(18),
   subject: z.number().int().min(-1).max(3).default(-1),
   across: z.boolean().default(false),
@@ -52,12 +59,13 @@ const schema = z.object({
       z.object({
         mode: z.enum(['practice', 'exam']),
         year: counter,
+        level: level.optional(),
         time: counter,
         elapsed: counter,
         answered: counter,
         correct: counter,
         wrong: counter,
-        objective: counter,
+        objective: z.number().nonnegative().multipleOf(0.5),
         subjective: z.number(),
         pending: counter,
         total: z.number()
@@ -72,7 +80,11 @@ function validate(p: Attempt, list: Exercise[]) {
   if (p.current > list.length || p.flags.some((n) => n > list.length)) throw Error('题号超出范围')
   for (const [number, text] of Object.entries(p.answers)) {
     const q = list[+number - 1]
-    if (!q || (q.answer ? !/^[A-D]$/.test(text) : p.mode === 'exam')) throw Error('作答格式错误')
+    if (!q) throw Error('题号超出范围')
+    if (q.answer) {
+      const options = isEnglish(q) ? q.options! : 'ABCD'
+      if (text.length !== 1 || !options.includes(text)) throw Error('作答格式错误')
+    } else if (p.mode === 'exam') throw Error('作答格式错误')
   }
   for (const [number, points] of Object.entries(p.grades)) {
     const q = list[+number - 1]
@@ -115,9 +127,17 @@ export function statistics(store: Store, bank: Bank, books: Unit[]) {
 export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number): Store {
   const state = schema.parse(input)
   if (!Object.hasOwn(state.sessions, state.active)) throw Error('练习位置不存在')
+  if (state.englishActive && !state.english[state.englishActive]) throw Error('英语练习位置不存在')
+  for (const [id, p] of Object.entries(state.english)) {
+    const exam = englishById.get(englishId(p.level, p.year))
+    if (!exam || id !== exam.id + '-' + p.mode) throw Error('没有这份英语试卷')
+    validate(p, exam.questions)
+  }
   for (const [id, p] of Object.entries(state.sessions)) {
     if (!bank[p.year] || id !== sessionKey(p.year, p.mode)) throw Error('没有这份试卷')
     validate(p, bank[p.year])
+  }
+  for (const p of [...Object.values(state.sessions), ...Object.values(state.english)]) {
     if (
       p.mode === 'exam'
         ? !p.deadline || (p.submitted != null && (!p.submitted || p.submitted > p.deadline))
@@ -136,7 +156,7 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
   }
   const ids = new Set([...Object.values(bank).flat(), ...books.flatMap((b) => b.questions)].map((q) => q.id))
   for (const id of [...state.favorites, ...state.mistakes]) {
-    if (ids.has(id)) continue
+    if (ids.has(id) || englishQuestions.has(id)) continue
     if (!hasLectures && /^wd27-[0-3]-\d+\.\d+-[qe]\d+$/.test(id)) continue
     if (!hasMocks && /^mock-202[567]-[1-8]-(?:[1-9]|[1-3]\d|4[0-7])$/.test(id)) continue
     throw Error('题目不存在')
@@ -149,9 +169,13 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
   const next = finishExpired(state, bank, now)
   const current = next.sessions[next.active]
   const exam = isTesting(current) ? current : Object.values(next.sessions).find(isTesting)
-  if (exam) return { ...next, active: sessionKey(exam.year, exam.mode), inBook: false }
+  const pending = Object.entries(next.english).filter(([, p]) => isTesting(p))
+  if (pending.length + Number(!!exam) > 1) throw Error('不能同时进行多场考试')
+  if (pending.length) return { ...next, englishActive: pending[0][0], course: 'english', inBook: false }
+  if (exam) return { ...next, course: 'cs', active: sessionKey(exam.year, exam.mode), inBook: false }
   if (current.mode === 'practice' && next.subject !== bank[current.year][current.current - 1].subject)
     next.subject = -1
+  if (next.course === 'english') next.inBook = false
   return next
 }
 

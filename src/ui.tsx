@@ -3,7 +3,7 @@ import {
   X, ZoomIn, ZoomOut, RotateCcw, Pause, Timer, LayoutGrid, ChevronDown, ListFilter,
   ClipboardCheck, ChartNoAxesColumn, Check, Play,
 } from 'lucide-react'
-import { subjects, type Exercise, type Question } from './bank.ts'
+import { englishName, isEnglish, subjects, type Exercise, type Question } from './bank.ts'
 import { formatTime, hasAnswer, isTesting, needsGrade, remaining, score, summarize, type Attempt, type Paper } from './practice.ts'
 
 export function Modal({ title, children, close, className = '' }: {
@@ -108,11 +108,12 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
   const testing = isTesting(paper)
   const count = testing ? items.filter(q => q.answer).length : items.length
   const isBook = 'book' in items[0]
+  const english = isEnglish(items[0])
   function section(single: boolean) {
     const subset = items.filter(q => ('kind' in q ? q.kind !== 'essay' : !!q.answer) === single)
     if (!subset.length) return null
     return <section className="sheet-group">
-      <h3>{single ? isBook ? '选择题' : '单项选择题' : '综合应用题'}</h3>
+      <h3>{english ? single ? '客观题' : '翻译与写作' : single ? isBook ? '选择题' : '单项选择题' : '综合应用题'}</h3>
       <div className="numbers">
         {subset.map(q => {
           const label = 'printed' in q ? q.printed : q.number
@@ -162,24 +163,26 @@ export function ResultDialog({ paper, items, close, go, restart }: {
   const essay = items.filter(q => !q.answer)
   const objectiveMax = single.reduce((v, q) => v + q.points, 0)
   const essayMax = essay.reduce((v, q) => v + q.points, 0)
-  const entire = items.length === 47
+  const english = isEnglish(items[0]) ? englishName(items[0].level, paper.year) : undefined
+  const subjective = english ? '翻译与写作' : '综合题'
+  const entire = !!english || items.length === 47
   const rateBase = paper.submitted ? single.length : stats.correct + stats.wrong
   const blank = items.find(q => !hasAnswer(paper, q.number))
   const missed = items.filter(q => (score(paper, q) ?? q.points) < q.points)
   return <Modal title={paper.submitted ? '考试成绩' : '练习统计'} close={close} className="report">
     <div className="score-card">
-      <p>{paper.year} 年 · {entire ? '408 统考真题' : subjects[items[0].subject]}</p>
+      <p>{paper.year} 年 · {english ?? (entire ? '408 统考真题' : subjects[items[0].subject])}</p>
       <div>{stats.pending > 0 && '当前得分 '}<b>{stats.total}</b> / {objectiveMax + essayMax} 分</div>
       <p>{paper.submitted ? '考试用时 ' + formatTime(paper.elapsed) : '已答 ' + stats.answered + ' / ' + items.length + ' 题'}</p>
     </div>
     <div className="stats">
       <div><strong>{stats.objective} <small>/ {objectiveMax}</small></strong>选择题得分</div>
-      <div><strong>{stats.subjective} <small>/ {essayMax}</small></strong>综合题自评</div>
+      <div><strong>{stats.subjective} <small>/ {essayMax}</small></strong>{english ? '主观题自评' : '综合题自评'}</div>
       <div><strong>{rateBase ? Math.round(1000 * stats.correct / rateBase) / 10 + '%' : '—'}</strong>{paper.submitted ? '选择题正确率' : '已答选择题正确率'}</div>
     </div>
     {paper.submitted && <section className="review-grades">
       <p>选择题答对 {stats.correct} 题，答错 {stats.wrong} 题，未答 {single.length - stats.correct - stats.wrong} 题。</p>
-      <h3>综合题自评 <small>已评 {essay.length - stats.pending} / {essay.length} 题</small></h3>
+      <h3>{subjective}自评 <small>已评 {essay.length - stats.pending} / {essay.length} 题</small></h3>
       <div>{essay.map(q => <button key={q.id} onClick={() => go(q.number)}>
         第 {q.number} 题<span>{paper.grades[q.number] ?? '待评'} / {q.points} 分</span>
       </button>)}</div>
@@ -188,7 +191,7 @@ export function ResultDialog({ paper, items, close, go, restart }: {
       <h3>错题与部分得分题</h3>
       <div className="numbers">{missed.map(q => <button key={q.id} className="wrong" onClick={() => go(q.number)}>{q.number}</button>)}</div>
     </section>}
-    {action && <p className="hint">还有 {stats.pending} 道综合题待自评，暂未计入总分。</p>}
+    {action && <p className="hint">还有 {stats.pending} 道题待自评，暂未计入总分。</p>}
     <div className="modal-actions">
       {entire && <button className="btn secondary" onClick={restart}><RotateCcw size={16} />重新开始</button>}
       <button className="btn primary" onClick={() => action ? go(action.number) :

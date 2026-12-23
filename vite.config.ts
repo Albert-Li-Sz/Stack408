@@ -30,6 +30,7 @@ export default defineConfig(({ mode }) => {
             'manifest.webmanifest',
             'bank',
             'wangdao',
+            'english',
             'mock'
           ]
           for (const name of assets) cpSync(join('public', name), join(dir, name), { recursive: true })
@@ -62,6 +63,7 @@ export default defineConfig(({ mode }) => {
             .replace('__BUILD__', build)
             .replace('__IMAGES__', hash(files.filter((path) => path.startsWith('bank/') && path.endsWith('.webp'))))
             .replace('__BOOK_IMAGES__', hash(files.filter((path) => path.startsWith('wangdao/') && path.endsWith('.webp'))))
+            .replace('__ENGLISH_IMAGES__', hash(files.filter((path) => path.startsWith('english/') && path.endsWith('.webp'))))
             .replace('__MOCK_IMAGES__', hash(files.filter((path) => path.startsWith('mock/') && path.endsWith('.webp'))))
           writeFileSync(join(dir, 'sw.js'), worker)
         }

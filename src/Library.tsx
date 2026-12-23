@@ -8,7 +8,8 @@ import {
   ArrowRight, BookOpen, BookOpenCheck, Check, ChevronRight, Download, ExternalLink,
   FileText, History, Laptop, LibraryBig, NotebookPen, Settings, Smartphone, Star, Trash2
 } from 'lucide-react'
-import { subjects, preview, sourceLabel, questionsFor, source, paperPath, type Exercise, type Bank, type Unit } from './bank.ts'
+import { englishId, englishById, englishSource } from './english.ts'
+import { englishName, isEnglish, subjects, preview, sourceLabel, questionsFor, source, paperPath, type Exercise, type Bank, type Unit } from './bank.ts'
 import { summarize, sessionKey, isTesting, formatTime, type Mode, type Store } from './practice.ts'
 import { Modal } from './ui.tsx'
 import { downloadPaper, offline } from './offline.ts'
@@ -58,13 +59,14 @@ const timeLabel = (stamp: number) => new Date(stamp).toLocaleDateString('zh-CN',
 
 type BookLinks = { books: Unit[], openBook: (id: string, n?: number) => void }
 function Records({ bank, store, select, books, openBook }: LibraryProps & BookLinks) {
+  const history = store.history.filter(record => !record.level)
   const recentUnits = books.filter(unit => store.units[unit.id]?.updated)
     .sort((a, b) => store.units[b.id].updated - store.units[a.id].updated)
   const recent = Object.values(store.sessions).filter(p =>
     p.updated || p.deadline || Object.keys(p.answers).length || p.flags.length
   ).sort((a, b) => b.updated - a.updated)
   return <>
-    {!recent.length && !recentUnits.length && store.history.length === 0 && <Blank page="history" select={select} store={store}/>}
+    {!recent.length && !recentUnits.length && history.length === 0 && <Blank page="history" select={select} store={store}/>}
     {recent.map(p => {
       const stats = summarize(p, bank[p.year])
       return <button key={sessionKey(p.year, p.mode)} className="record" onClick={() => select(p.year, p.mode)}>
@@ -88,8 +90,8 @@ function Records({ bank, store, select, books, openBook }: LibraryProps & BookLi
         <span className="record-action">继续答题<ChevronRight size={17}/></span>
       </button>
     })}
-    {store.history.length > 0 && <div className="archived"><h3>往次成绩</h3>
-      {store.history.map(r => <div className="record" key={r.time}>
+    {history.length > 0 && <div className="archived"><h3>往次成绩</h3>
+      {history.map(r => <div className="record" key={r.time}>
         <span className="row-icon"><BookOpenCheck /></span>
         <div><strong>{r.year} 年 · {r.mode === 'practice' ? '练习' : '考试'}</strong>
           <p>已答 {r.answered} / 47 题　用时 {formatTime(r.elapsed)}　{timeLabel(r.time)}</p>
@@ -197,15 +199,30 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
   const [progress, setProgress] = useState<number | 'error' | 'done'>()
   const year = store.sessions[store.active].year
   const first = items[0]
-  const material = first && 'unit' in first ? first.book + ' · ' + (first.mock ? '第 ' + first.mock + ' 套' : first.chapter + '.' + first.section + ' 节') : year + ' 年试卷'
+  const english = Object.values(store.english)
+  const locked = isTesting(store.sessions[store.active]) || english.some(isTesting)
+  const material = first && isEnglish(first) ? first.year + ' 年' + englishName(first.level, first.year) :
+    first && 'unit' in first ? first.book + ' · ' + (first.mock ? '第 ' + first.mock + ' 套' : first.chapter + '.' + first.section + ' 节') : year + ' 年试卷'
   return <Modal title="我的学习" close={close} className="profile small-dialog">
     <div className="user"><img src="./avatar.svg" alt=""/><div><b>本机学习记录</b>
       <p>进度保存在当前浏览器，换设备前请导出备份。</p></div></div>
     <section className="subjects-summary">
           <div>
             <b>各科学习情况</b>
-            <span>已评题数 · 单选正确率</span>
+            <span>已评题数 · 客观题正确率</span>
           </div>
+          {([1, 2] as const).map(level => {
+            let correct = 0, graded = 0, done = 0
+            for (const p of english) {
+              if (p.level !== level || isTesting(p)) continue
+              const summary = summarize(p, englishById.get(englishId(level, p.year))!.questions)
+              correct += summary.correct
+              graded += summary.correct + summary.wrong
+              done += summary.correct + summary.wrong + Object.keys(p.grades).length
+            }
+            return <div key={level}><span>{level === 1 ? '英语一（含统考）' : '英语二'}</span>
+              <span>{done} 题　{graded ? Math.round(1000 * correct / graded) / 10 + '%' : '—'}</span></div>
+          })}
           {stats.map((row) => (
             <div key={row.name}>
               <span>{row.name}</span>
@@ -218,9 +235,9 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
     <div className="stats">
       <div><strong>{store.mistakes.length}</strong>待复习</div>
       <div><strong>{store.favorites.length}</strong>已收藏</div>
-      <div><strong>{store.history.length + Object.values(store.sessions).filter(p => p.submitted).length}</strong>已归档或交卷</div>
+      <div><strong>{store.history.length + [...Object.values(store.sessions), ...english].filter(p => p.submitted).length}</strong>已归档或交卷</div>
     </div>
-    {!isTesting(store.sessions[store.active]) && <>
+    {!locked && <>
       <PersonalAIButton/>
       <Backup store={store} bank={bank} books={books} restore={restore}/>
       {hasPack() && <RemoveLegacyBooks/>}
@@ -240,12 +257,13 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
       <p>{offline ? '可离线保存当前试卷或章节。手机访问 HTTPS 站点时，可通过浏览器菜单添加到主屏幕。' :
         '通过局域网访问时，请保持电脑和手机在同一网络。离线保存需使用 HTTPS 或本机地址打开正式构建。'}</p>
       <h3><Laptop size={17}/>题库来源</h3>
-      <p>2009–2026 年真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
+      <p>英语真题由 <a href={englishSource} target="_blank" rel="noreferrer">Fantasia1999 / kaoyanzhenti</a> 整理，客观题参考答案来源见选卷页。</p>
+      <p>2009–2026 年 408 真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
       <p>内置 2027 版王道考研复习指导四册共 2,092 道非真题，按原书章节和题号编排。</p>
       <p>王道《计算机专业基础综合考试冲刺模拟题》收录 2025、2026、2027 年版共 24 套、1,128 道题及解析。不同版本有重复题，各套进度独立保存。</p>
       <div className="links">
-        <a href={source} target="_blank" rel="noreferrer">GitHub 仓库<ExternalLink size={13}/></a>
-        <a href={paperPath(year)} target="_blank" rel="noreferrer">当前原卷<ExternalLink size={13}/></a>
+        <a href={source} target="_blank" rel="noreferrer">408 仓库<ExternalLink size={13}/></a>
+        <a href={paperPath(year)} target="_blank" rel="noreferrer">408 原卷<ExternalLink size={13}/></a>
         <a href="./bank/LICENSE.txt" target="_blank" rel="noreferrer">许可说明</a>
       </div>
     </div>
