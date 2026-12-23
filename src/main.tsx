@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
-import { prepareBank, prepareBooks } from './bank.ts'
+import { prepareBank, prepareBooks, prepareMockPapers } from './bank.ts'
 import { openLocalBooks } from './legacyBooks.ts'
 import './styles.css'
 import './study.css'
@@ -23,13 +23,14 @@ async function boot() {
     </div>
   )
   try {
-    // Both indexes are small. Images are fetched only when a reader opens a question or solution.
-    const [bank, books, legacy] = await Promise.all([
+    // Fetch indexes in parallel. Question and solution images load on demand.
+    const [bank, books, mocks, legacy] = await Promise.all([
       readIndex('./bank/index.json').then(prepareBank),
       readIndex('./wangdao/index.json').then(prepareBooks).catch(() => []),
+      readIndex('./mock/index.json').then(prepareMockPapers).catch(() => []),
       openLocalBooks().catch(() => [])
     ])
-    root.render(<App bank={bank} books={books.length ? books : legacy} />)
+    root.render(<App bank={bank} books={[...(books.length ? books : legacy), ...mocks]} />)
   } catch {
     root.render(
       <div className="loading">

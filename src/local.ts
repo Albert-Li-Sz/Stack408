@@ -13,6 +13,7 @@ import {
 export const storageKey = 'study408.v1'
 const counter = z.number().int().nonnegative()
 const position = counter.min(1).max(300)
+const unitId = z.string().regex(/^(?:[0-3]-\d+\.\d+|mock-202[567]-[1-8])$/)
 const attempt = z.object({
   current: position,
   answers: z.record(z.string().regex(/^[1-9]\d{0,2}$/), z.string().max(5000)),
@@ -37,13 +38,10 @@ const schema = z.object({
   across: z.boolean().default(false),
   sessions: z.record(z.string().regex(/^\d{4}-(exam|practice)$/), paper),
   units: z
-    .record(z.string().regex(/^[0-3]-\d+\.\d+$/), attempt.extend({ mode: z.literal('practice') }))
+    .record(unitId, attempt.extend({ mode: z.literal('practice') }))
     .default({}),
   bookTitle: z.string().min(1).max(200).optional(),
-  activeUnit: z
-    .string()
-    .regex(/^[0-3]-\d+\.\d+$/)
-    .optional(),
+  activeUnit: unitId.optional(),
   inBook: z.boolean().optional(),
   favorites: ids,
   mistakes: ids,
@@ -81,7 +79,7 @@ function validate(p: Attempt, list: Exercise[]) {
       q.answer ||
       isTesting(p) ||
       validGrade(String(points), q.points) == null ||
-      ('unit' in q && !Number.isInteger(points))
+      ('unit' in q && !q.mock && !Number.isInteger(points))
     )
       throw Error('自评分数无效')
   }
@@ -126,15 +124,20 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
       throw Error('考试时间无效')
   }
   const units = new Map(books.map((unit) => [unit.id, unit]))
+  const hasMocks = books.some(unit => unit.mock)
+  const hasLectures = books.some(unit => !unit.mock)
   for (const [id, p] of Object.entries(state.units)) {
     const unit = units.get(id)
     // Retain saved chapters if the book index is temporarily unavailable.
     if (unit) validate(p, unit.questions)
-    else if (books.length) throw Error('没有这个章节')
+    else if (id.startsWith('mock-') ? hasMocks : hasLectures) throw Error('没有这个章节或套卷')
   }
   const ids = new Set([...Object.values(bank).flat(), ...books.flatMap((b) => b.questions)].map((q) => q.id))
   for (const id of [...state.favorites, ...state.mistakes]) {
-    if (!ids.has(id) && (books.length || !/^wd27-[0-3]-\d+\.\d+-[qe]\d+$/.test(id))) throw Error('题目不存在')
+    if (ids.has(id)) continue
+    if (!hasLectures && /^wd27-[0-3]-\d+\.\d+-[qe]\d+$/.test(id)) continue
+    if (!hasMocks && /^mock-202[567]-[1-8]-(?:[1-9]|[1-3]\d|4[0-7])$/.test(id)) continue
+    throw Error('题目不存在')
   }
   const next = finishExpired(state, bank, now)
   const current = next.sessions[next.active]

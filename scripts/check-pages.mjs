@@ -11,7 +11,7 @@ for (const item of files) {
   assert.ok(item.isFile(), 'Unexpected link: ' + path)
   assert.match(
     path,
-    /^(?:assets\/[\w.-]+\.(?:js|css|ttf|woff2?)|wangdao\/(?:index\.json|[0-3]-\d+\.\d+\/[qe]\d+(?:-answer)?\.webp)|bank\/(?:LICENSE\.txt|index\.json|\d{4}\/(?:s?\d+|shared)\.webp)|(?:logo|mountains|avatar)\.svg|(?:apple-touch-icon|icon-192|icon-512|maskable)\.png|manifest\.webmanifest|(?:index|update)\.html|sw\.js)$/
+    /^(?:assets\/[\w.-]+\.(?:js|css|ttf|woff2?)|mock\/(?:index\.json|202[567]-[1-8]\/(?:[1-9]|[1-3]\d|4[0-7])(?:-answer)?\.webp)|wangdao\/(?:index\.json|[0-3]-\d+\.\d+\/[qe]\d+(?:-answer)?\.webp)|bank\/(?:LICENSE\.txt|index\.json|\d{4}\/(?:s?\d+|shared)\.webp)|(?:logo|mountains|avatar)\.svg|(?:apple-touch-icon|icon-192|icon-512|maskable)\.png|manifest\.webmanifest|(?:index|update)\.html|sw\.js)$/
   )
   paths.add(path)
 }
@@ -47,5 +47,21 @@ for (const unit of units) {
 assert.equal(expected.size, 1 + 2 * 2092)
 assert.deepEqual(new Set([...paths].filter(path => path.startsWith('wangdao/'))), expected)
 assert.ok(worker.includes('"wangdao/index.json"'), 'Book index must work offline')
-assert.doesNotMatch(worker, /\.stack408|"(?:bank|wangdao)\/[^"]+\.webp"/)
-console.log('Verified static Pages build, ' + paths.size + ' public files, 846 exam and 2092 book questions')
+const mocks = JSON.parse(readFileSync(root + 'mock/index.json', 'utf8'))
+assert.equal(mocks.length, 24)
+const mockFiles = new Set(['mock/index.json'])
+for (const { edition, paper, key, points, pages } of mocks) {
+  assert.match(key, /^[ABCD]{40}$/)
+  assert.equal(points.length, 7)
+  assert.equal(pages.length, 47)
+  for (let n = 1; n <= 47; n++) {
+    const prefix = 'mock/' + edition + '-' + paper + '/' + n
+    mockFiles.add(prefix + '.webp')
+    mockFiles.add(prefix + '-answer.webp')
+  }
+}
+assert.equal(mockFiles.size, 1 + 2 * 1128)
+assert.deepEqual(new Set([...paths].filter(path => path.startsWith('mock/'))), mockFiles)
+assert.ok(worker.includes('"mock/index.json"'), 'Mock index must work offline')
+assert.doesNotMatch(worker, /\.stack408|"(?:bank|wangdao|mock)\/[^"]+\.webp"/)
+console.log('Verified static Pages build, ' + paths.size + ' public files, 846 exam, 2092 lecture and 1128 mock questions')

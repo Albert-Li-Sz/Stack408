@@ -9,6 +9,7 @@ const script = readFileSync('scripts/worker.js', 'utf8')
   .replace('__BUILD__', 'release')
   .replace('__IMAGES__', 'papers')
   .replace('__BOOK_IMAGES__', 'books')
+  .replace('__MOCK_IMAGES__', 'mocks')
 
 function setup({ fail = false, version = 'release' } = {}) {
   const log = []
@@ -34,7 +35,7 @@ function setup({ fail = false, version = 'release' } = {}) {
     },
     match: async url => new Response('cached ' + url),
     keys: async () => [
-      'study408-web-oldest', 'study408-web-previous', 'study408-bank-papers', 'study408-wangdao-books', 'another-app', 'study408-web-release'
+      'study408-web-oldest', 'study408-web-previous', 'study408-bank-papers', 'study408-wangdao-books', 'study408-mock-mocks', 'another-app', 'study408-web-release'
     ],
     delete: async key => log.push('delete ' + key)
   }
@@ -82,10 +83,12 @@ test('recovery URL always reaches the network, while normal navigation and old c
   assert.equal(await (await visit('assets/Markdown-old.js')).text(), 'cached ' + scope + 'assets/Markdown-old.js')
 })
 
-test('adding lecture images keeps previously downloaded exam images in their own cache', async () => {
+test('mock, lecture and exam images use independent caches', async () => {
   const { dispatch } = setup()
   for (const [path, key] of [
     ['bank/2026/1.webp', 'study408-bank-papers'],
+    ['mock/2027-1/1.webp', 'study408-mock-mocks'],
+    ['mock/2025-8/47-answer.webp', 'study408-mock-mocks'],
     ['wangdao/0-1.1/q1.webp', 'study408-wangdao-books'],
     ['wangdao/3-6.5/e1-answer.webp', 'study408-wangdao-books']
   ]) {

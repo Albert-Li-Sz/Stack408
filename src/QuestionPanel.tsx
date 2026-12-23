@@ -102,6 +102,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
   const visible = !testing && (revealed || tested || (q.answer ? !!value : paper.grades[n] != null))
   const useScan = original || !q.stem || !q.choices
   const book = 'book' in q
+  const lecture = book && !q.mock
   const note = book ? undefined : noteFor(q.year, n)
   const title = sourceLabel(q)
   const finished = index === count - 1
@@ -151,8 +152,8 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
     <header className="question-top">
       <h2 className="question-id" aria-label={book ? title : undefined}>{book ? bookPosition(q) : title}</h2>
       <span className="tag type">{q.answer ? '单选题' : book && q.kind === 'group' ? '组合选择' : '综合题'}</span>
-      {!book && <span className="tag subject">{subjects[q.subject]}</span>}
-      <span className="points">{book ? '第 ' + q.page + ' 页' : q.points + ' 分'}</span>
+      {!lecture && <span className="tag subject">{subjects[q.subject]}</span>}
+      <span className="points">{lecture ? '第 ' + q.page + ' 页' : q.points + ' 分'}</span>
       <div className="actions">
         {!useScan && <button aria-label="查看原题" title="查看原题" onClick={() => view({ src: imageUrl(q.image), title })}>
           <ScanLine size={18}/><span>原题</span>
@@ -166,6 +167,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
       </div>
     </header>
     <div className="question-body">
+      {book && q.promptNote && <p className="score-note">{q.promptNote}</p>}
       {q.correction && <p className="score-note">{q.correction.label} <a href={q.correction.url} target="_blank" rel="noreferrer">核对来源</a></p>}
       {q.materials.map(m => <details className="material" key={m.src} open>
         <summary><Image size={16}/>{m.label} · 关联材料</summary>
@@ -200,13 +202,14 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
           <span>正确答案 <b>{q.answer}</b></span>
           {value && value !== q.answer && <span>你的选择 <b>{value}</b></span>}
         </div> : <h3><Lightbulb size={18} />参考答案</h3>}
+        {book && q.answerNote && <p className="score-note">{q.answerNote}</p>}
         {note && <section className="note">
           <h3>解题思路 <small>本站补充</small></h3>
           <p>{note}</p>
         </section>}
         {q.solution && <Scan src={q.solution} title={title + ' · 参考答案'} view={view}/>}
         {!note && !q.solution && <p className="hint">原卷答案仅列出了选项，未提供详细解析。</p>}
-        {!q.answer && (book ? <div className="book-judge">
+        {!q.answer && (lecture ? <div className="book-judge">
           <strong>对照解析自评</strong>
           <button className="btn secondary" aria-pressed={scoreNow === 0} onClick={() => grade(0)}>需复习</button>
           <button className="btn secondary" aria-pressed={scoreNow === 1} onClick={() => grade(1)}>已掌握</button>

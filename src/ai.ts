@@ -19,7 +19,7 @@ export function testModel(model: Model) {
 }
 
 async function loadImage(path: string, signal?: AbortSignal) {
-  if (!/^\.\/(?:wangdao|bank)\/[\w.-]+\/[\w-]+\.webp$/.test(path)) throw Error('题图地址无效。')
+  if (!/^\.\/(?:wangdao|mock|bank)\/[\w.-]+\/[\w-]+\.webp$/.test(path)) throw Error('题图地址无效。')
   try {
     let blob = localImage(path)
     if (!blob) {
@@ -66,7 +66,9 @@ export async function messages(
     includeKey && q.answer && '题库答案 ' + q.answer,
     includeKey && note && '补充讲解 ' + note,
     includeKey && !q.answer && '参考答案见最后一张图。',
-    'year' in q && '本题满分 ' + q.points + ' 分',
+    ('year' in q || q.mock) && '本题满分 ' + q.points + ' 分',
+    'book' in q && q.promptNote,
+    includeKey && 'book' in q && q.answerNote,
     ask.answer && '学生作答（待核对）' + ask.answer,
     '讲解方式 ' + modes[ask.mode],
     ask.text && '学生追问 ' + ask.text

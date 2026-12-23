@@ -36,9 +36,10 @@ type SourceUnit = {
 }
 export type BookQuestion = Omit<Question, 'year'> & {
   unit: string, book: string, chapter: number, section: number, printed: number, kind: PrintedItem['kind']
+  mock?: number, promptNote?: string, answerNote?: string
 }
 export type Exercise = Question | BookQuestion
-export type Unit = Omit<SourceUnit, 'questions'> & { questions: BookQuestion[] }
+export type Unit = Omit<SourceUnit, 'questions'> & { mock?: number, questions: BookQuestion[] }
 
 // Older local indexes and personal imports store the short subject name.
 export function fullBookTitle(name: string) {
@@ -63,6 +64,50 @@ export function prepareBooks(raw: SourceUnit[]): Unit[] {
       })
     }
   })
+}
+
+type MockIndex = { edition: number, paper: number, key: string, pages: number[], points: number[] }
+
+// A mock edition is a book. Only actual national papers have a year field.
+export function prepareMockPapers(raw: MockIndex[]): Unit[] {
+  return raw.map(({ edition, paper, key, pages, points }) => {
+    const folder = edition + '-' + paper
+    const id = 'mock-' + folder
+    const book = edition + '年王道《计算机专业基础综合考试冲刺模拟题》'
+    return {
+      id, book, mock: paper, subject: -1, code: '第 ' + paper + ' 套',
+      chapter: '王道模拟卷', name: '40 道单选 · 7 道综合',
+      questions: pages.map((page, index): BookQuestion => {
+        const number = index + 1
+        const answer = key[index]
+        const subject = answer ? Number(number > 11) + Number(number > 22) + Number(number > 32)
+          : [0, 0, 1, 1, 2, 2, 3][number - 41]
+        const base = './mock/' + folder + '/' + number
+        const ref = folder + '-' + number
+        return {
+          unit: id, id: id + '-' + number, book, subject, mock: paper, number, printed: number,
+          chapter: 0, section: paper, page, kind: answer ? 'single' : 'essay', answer,
+          points: answer ? 2 : points[number - 41],
+          preview: (answer ? '单项选择题' : '综合应用题') + ' · 试题册 PDF 第 ' + page + ' 页',
+          materials: [], image: base + '.webp', solution: base + '-answer.webp',
+          promptNote: mockPromptNote(ref), answerNote: mockAnswerNotes[ref]
+        }
+      })
+    }
+  })
+}
+
+function mockPromptNote(ref: string) {
+  if (ref === '2026-1-5') return '试题册此处误印为第 15 题，按题序和解析册对应第 5 题。'
+  if (['2027-1-44', '2027-2-46', '2027-5-46', '2027-8-43'].includes(ref))
+    return '原卷未标明本题分值，按综合题合计 70 分推算，供自评参考。'
+}
+
+const mockAnswerNotes: Record<string, string> = {
+  '2026-5-34': '试题册已标注此题有误。保留原题，按解析册给出的 B 判分。',
+  '2027-4-8': '速查表列为 D。按逐题解析，路径压缩后最大距离为 1，本题按 A 判分。',
+  '2027-4-9': '速查表列为 A。按逐题解析，Ⅰ、Ⅲ、Ⅳ 三项错误，本题按 C 判分。',
+  '2027-1-30': '原扫描件首行有遮挡。这里讲的是以簇为磁盘空间分配的基本单位。'
 }
 
 function normalizeStem(input: string) {
@@ -118,6 +163,7 @@ export function prepareBank(raw: Record<string, SourceQuestion[]>): Bank {
 }
 
 export function bookPosition(q: BookQuestion) {
+  if (q.mock) return '第 ' + q.mock + ' 套第 ' + q.printed + ' 题'
   const kind = q.kind === 'essay' ? '综合题' : '选择题'
   return '第 ' + q.chapter + ' 章第 ' + q.section + ' 节' + kind + '第 ' + q.printed + ' 题'
 }

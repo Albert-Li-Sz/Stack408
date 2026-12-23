@@ -7,7 +7,7 @@ React 和 TypeScript 负责界面与答题状态，Vite 生成相对路径的静
 | `src/main.tsx`、`src/bank.ts` | 并行加载真题和非真题索引，生成原卷题号、来源、分值与关联材料 |
 | `src/practice.ts`、`src/App.tsx` | 练习与考试状态、筛选、计时、交卷、批阅、自评、错题与归档 |
 | `src/useStudy.ts`、`src/local.ts`、`src/Backup.tsx` | 校验旧记录、持久化、统计、导出与确认恢复 |
-| `public/wangdao/index.json`、`src/catalog.ts`、`src/BookCatalog.tsx` | 根据内置题库生成书目、章节与题量，点击小节直接答题 |
+| `public/wangdao/index.json`、`public/mock/index.json`、`src/catalog.ts`、`src/BookCatalog.tsx` | 按书名生成目录，从讲义小节或模拟卷套号直接进入练习 |
 | `src/legacyBooks.ts`、`src/RemoveLegacyBooks.tsx` | 兼容旧版已保存在浏览器中的离线图片，可单独清理旧文件 |
 | `src/providers.ts`、`src/ai.ts`、`src/modelApi.ts`、`src/Tutor.tsx` | 配置与密钥管理、思考强度、题目与对话、三种 API 的图文请求与回复解析 |
 | `src/offline.ts`、`scripts/worker.js` | 本站静态资源缓存和按试卷或章节离线保存 |
@@ -17,10 +17,12 @@ React 和 TypeScript 负责界面与答题状态，Vite 生成相对路径的静
 - `localStorage` 沿用 `study408.v1`，保存当前试卷、各年份练习和考试、章节进度、草稿、错题、收藏、归档及阅读设置。另存非密钥的个人服务商资料及模型选择。
 - 密钥默认在页面内存中，显式选择后可保存在当前标签页会话。密钥匹配配置版本和接口地址。浏览器每次调用前重新核对。
 - IndexedDB 使用 `Stack408` 保存每题讲解，`Stack408-Books` 仅用于读取或清理旧版离线讲义文件，学习记录独立保存。
-- Cache Storage 保存构建时登记的站点资源和所访问的题图。Service Worker 只处理本站作用域下的 GET 请求。站点资源、真题图片和王道图片分别使用独立缓存键，模型请求不参与缓存。
+- Cache Storage 保存构建时登记的站点资源和所访问的题图。Service Worker 只处理本站作用域下的 GET 请求。站点资源、真题图片、讲义图片和模拟卷图片分别使用独立缓存键，模型请求不参与缓存。
 
 ## 练习和考试
 
 练习和模拟考试分别用年份与模式定位。单科练习在题目序列上筛选，保留原题号。综合题在练习时可写草稿，模拟考试中仅显示原题，交卷后开放答案与自评。一个浏览器窗口在考试期间固定当前试卷。离开页面时截止时间不变，重新打开和切回前台时检查到期。显示与计分按本机时钟执行。完整答案在静态资源中，适用于个人模拟练习。
+
+王道模拟卷按版次、套号和题号定位，例如 `mock-2027-4-8`。各套进度与讲义章节一同保存在 `units` 中，使用独立编号。试题和解析图片按需加载，整套离线保存会缓存 94 张图。
 
 打开进度备份时校验数据结构、题号、作答和得分范围。记录被另一个标签页修改时，旧页面暂停写入并提示。建议仅在一个标签页同时作答。

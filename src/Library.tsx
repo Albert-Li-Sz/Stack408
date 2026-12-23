@@ -126,7 +126,7 @@ export function Library({ page, bank, books, store, select, openBook, remove }: 
   for (const unit of books) for (const q of unit.questions) byID.set(q.id, q)
   const all = page === 'history' ? [] : store[page].map(id => byID.get(id)).filter((q): q is Exercise => !!q)
   if (page === 'mistakes') all.reverse()
-  const filtered = all.filter(q => (!year || ('year' in q ? q.year : -1) === year) && (subject < 0 || subject === q.subject))
+  const filtered = all.filter(q => (!year || ('year' in q ? q.year : q.mock ? -2 : -1) === year) && (subject < 0 || subject === q.subject))
   return <main className="container library">
     <div className="paper-bar">
       <h1>{pages[page].label}{page !== 'history' && <small>{all.length} 题</small>}</h1>
@@ -134,6 +134,7 @@ export function Library({ page, bank, books, store, select, openBook, remove }: 
         <select aria-label="按年份筛选" value={year} onChange={e => setYear(+e.target.value)}>
           <option value={0}>全部来源</option>
           <option value={-1}>王道考研讲义</option>
+          <option value={-2}>王道模拟卷</option>
           {Object.keys(bank).reverse().map(y => <option key={y} value={y}>{y} 年</option>)}
         </select>
         <select aria-label="按科目筛选" value={subject} onChange={e => setSubject(+e.target.value)}>
@@ -150,7 +151,7 @@ export function Library({ page, bank, books, store, select, openBook, remove }: 
           {!filtered.length && <p className="empty">没有符合筛选条件的题目</p>}
           {filtered.map(q => <div className="list-item" key={q.id}>
             <button className="question-link" onClick={() => 'unit' in q ? openBook(q.unit, q.number) : select(q.year, 'practice', q.number)}>
-              <strong>{sourceLabel(q)}</strong>{'year' in q && <span className="tag type">{subjects[q.subject]}</span>}
+              <strong>{sourceLabel(q)}</strong>{('year' in q || q.mock) && <span className="tag type">{subjects[q.subject]}</span>}
               <p>{preview(q)}</p>
             </button>
             <button className="icon-btn" title={page === 'favorites' ? '取消收藏' : '移出错题本'}
@@ -196,7 +197,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
   const [progress, setProgress] = useState<number | 'error' | 'done'>()
   const year = store.sessions[store.active].year
   const first = items[0]
-  const material = first && 'unit' in first ? first.book + ' · ' + first.chapter + '.' + first.section + ' 节' : year + ' 年试卷'
+  const material = first && 'unit' in first ? first.book + ' · ' + (first.mock ? '第 ' + first.mock + ' 套' : first.chapter + '.' + first.section + ' 节') : year + ' 年试卷'
   return <Modal title="我的学习" close={close} className="profile small-dialog">
     <div className="user"><img src="./avatar.svg" alt=""/><div><b>本机学习记录</b>
       <p>进度保存在当前浏览器，换设备前请导出备份。</p></div></div>
@@ -225,7 +226,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
       {hasPack() && <RemoveLegacyBooks/>}
     </>}
     <button className="profile-row" onClick={settings}><Settings size={18}/>练习设置<ChevronRight size={17}/></button>
-    {offline && first && !(hasPack() && 'unit' in first) && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
+    {offline && first && !(hasPack() && 'unit' in first && !first.mock) && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
       onClick={() => {
         setProgress(0)
         downloadPaper(items, setProgress).then(() => setProgress('done')).catch(() => setProgress('error'))
@@ -241,6 +242,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
       <h3><Laptop size={17}/>题库来源</h3>
       <p>2009–2026 年真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
       <p>内置 2027 版王道考研复习指导四册共 2,092 道非真题，按原书章节和题号编排。</p>
+      <p>王道《计算机专业基础综合考试冲刺模拟题》收录 2025、2026、2027 年版共 24 套、1,128 道题及解析。不同版本有重复题，各套进度独立保存。</p>
       <div className="links">
         <a href={source} target="_blank" rel="noreferrer">GitHub 仓库<ExternalLink size={13}/></a>
         <a href={paperPath(year)} target="_blank" rel="noreferrer">当前原卷<ExternalLink size={13}/></a>

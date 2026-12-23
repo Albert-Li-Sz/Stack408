@@ -1,5 +1,5 @@
 import {
-  ArrowLeft, Check, ChevronRight, Cpu, Monitor, Network, Workflow
+  ArrowLeft, Check, ChevronRight, Cpu, Files, Monitor, Network, Workflow
 } from 'lucide-react'
 import type { Unit } from './bank.ts'
 import type { Store } from './practice.ts'
@@ -30,34 +30,43 @@ export function BookCatalog({ books, store, browse, open }: CatalogProps) {
     <div className="paper-bar">
       <div className="paper-title">
         <h1>{current ? current.title : '非真题练习'}</h1>
-        {!current && <span className="tag type">王道考研讲义</span>}
       </div>
       {current && <button className="shelf-back" onClick={() => browse()}><ArrowLeft size={16}/>全部书目</button>}
     </div>
-    {!current && <div className="book-grid">
-      {[...titles.values()].map(book => {
-        const Icon = covers[book.subject]
-        return <button
-          key={book.title} className="book-card panel" data-subject={book.subject}
-          onClick={() => browse(book.title)}
-        >
-          <span className="book-cover" aria-hidden="true"><Icon size={32}/></span>
-          <span className="book-info">
-            <strong>{book.title}</strong>
-            <span>{book.chapters.size} 章 · {book.sections} 节 · {book.count} 题</span>
-            <span className="book-progress">
-              <progress aria-label={book.title + '练习进度'} value={book.done} max={book.count}/>
-              已答 {book.done} 题
-            </span>
-          </span>
-          <ChevronRight size={20}/>
-        </button>
-      })}
-    </div>}
+    {!current && [false, true].map(mock => {
+      const group = [...titles.values()].filter(book => book.mock === mock)
+      const label = mock ? '王道模拟卷' : '王道考研讲义'
+      return <section key={label} className="book-group">
+        <h2>{label}<small>{group.length ? group.reduce((n, b) => n + b.count, 0).toLocaleString('zh-CN') + ' 题' : ''}</small></h2>
+        {!group.length && <p role="alert">暂时无法加载{label}。<button className="shelf-back" onClick={() => location.reload()}>重新加载</button></p>}
+        <div className={'book-grid' + (mock ? ' mock-grid' : '')}>
+          {group.map(book => {
+            const Icon = mock ? Files : covers[book.subject]
+            return <button
+              key={book.title} className="book-card panel" data-subject={book.subject} data-edition={mock ? book.title.slice(0, 4) : undefined}
+              onClick={() => browse(book.title)}
+            >
+              <span className="book-cover" aria-hidden="true">
+                <Icon size={32}/>{mock && <b>{book.title.slice(0, 4)}</b>}
+              </span>
+              <span className="book-info">
+                <strong>{book.title}</strong>
+                <span>{mock ? book.sections + ' 套' : book.chapters.size + ' 章 · ' + book.sections + ' 节'} · {book.count} 题</span>
+                <span className="book-progress">
+                  <progress aria-label={book.title + '练习进度'} value={book.done} max={book.count}/>
+                  已答 {book.done} 题
+                </span>
+              </span>
+              <ChevronRight size={20}/>
+            </button>
+          })}
+        </div>
+      </section>
+    })}
     {current && <div className="chapter-list">
       {[...current.chapters].map(([chapter, sections]) => <section className="panel" key={chapter}>
         <h2>{chapter}</h2>
-        <div className="unit-list">
+        <div className={'unit-list' + (current.mock ? ' mock-list' : '')}>
           {sections.map(row => <button key={row.id} onClick={() => open(row.id)}>
             <span className="unit-code">{row.code}</span>
             <span>{row.name}</span>

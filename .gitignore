@@ -16,6 +16,10 @@ public/wangdao/**
 !public/wangdao/index.json
 !public/wangdao/[0-3]-*.*/
 !public/wangdao/[0-3]-*.*/[qe][0-9]*.webp
+public/mock/**
+!public/mock/index.json
+!public/mock/202[567]-[1-8]/
+!public/mock/202[567]-[1-8]/[1-9]*.webp
 *.stack408
 
 .env

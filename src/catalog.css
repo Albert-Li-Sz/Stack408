@@ -1,10 +1,28 @@
 .catalog .paper-bar { padding-bottom: 21px }
 .catalog .paper-title { gap: 12px }
-.catalog .paper-title h1, .lecture .paper-title h1 { white-space: normal; overflow-wrap: anywhere; word-break: keep-all }
+.catalog .paper-title h1, .lecture .paper-title h1 { white-space: normal; overflow-wrap: anywhere }
 .catalog .paper-title h1, .lecture .paper-title h1, .book-info strong { line-height: 1.45 }
 .shelf-back { gap: 6px; min-height: 38px; font-weight: 550; color: var(--deep) }
 .book-grid, .unit-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
 .book-grid { gap: 18px }
+.book-group + .book-group { margin-top: 28px }
+.book-group h2 { display: flex; align-items: baseline; gap: 12px; font-size: 17px; margin-bottom: 12px }
+.book-group h2 small { color: var(--sub); font-size: 13px; font-weight: 400 }
+.mock-grid .book-info strong, .catalog .paper-title h1, .lecture .paper-title h1 {
+  word-break: normal; text-wrap: balance; line-break: strict;
+}
+.mock-grid .book-cover { align-content: center; gap: 6px }
+.mock-grid .book-cover b { font-size: 14px; letter-spacing: .08em }
+.mock-grid .book-card[data-edition="2027"] { --cover: #286686 }
+.mock-grid .book-card[data-edition="2026"] { --cover: #5360a2 }
+.mock-grid .book-card[data-edition="2025"] { --cover: #9d5b3e }
+.mock-list .unit-code { white-space: nowrap }
+@media (min-width: 1080px) {
+  .mock-grid { grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .mock-grid .book-card { gap: 16px; padding: 20px }
+  .mock-grid .book-cover { width: 66px }
+  .mock-grid .book-info strong { font-size: 16px }
+}
 .book-card {
   --cover: #09836b;
   padding: 28px 26px; gap: clamp(18px, 2vw, 30px);
@@ -67,6 +85,7 @@
   .catalog .paper-title { gap: 7px }
   .book-grid, .unit-list { grid-template-columns: 1fr }
   .book-grid, .chapter-list { gap: 12px }
+  .book-group + .book-group { margin-top: 21px }
   .book-card { padding: 17px; gap: 17px }
   .book-cover { width: 60px }
   .book-cover svg { width: 26px }
@@ -81,6 +100,7 @@
   .shelf-back { font-size: 13px }
 }
 @media (max-width: 365px) {
+  .mock-list button > span:nth-child(2) { font-size: 12px }
   .book-card { padding: 14px; gap: 12px }
   .book-info { font-size: 12px }
   .book-info strong { font-size: 14px }

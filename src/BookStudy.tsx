@@ -45,6 +45,7 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
   }
   if (!unit) return <BookCatalog books={books} store={store} browse={browse} open={choose}/>
   const openDirectory = () => browse(unit.book)
+  const part = unit.mock ? '卷' : '节'
   const paper = store.units[unit.id] ?? newAttempt()
   const items = unit.questions
   const index = paper.current - 1
@@ -54,7 +55,8 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
   const stats = summarize(paper, items)
   const reviewed = items.filter(item => score(paper, item) != null)
   const correct = reviewed.filter(item => score(paper, item) === item.points)
-  const wrong = reviewed.filter(item => score(paper, item) === 0)
+  const maximum = items.reduce((sum, item) => sum + item.points, 0)
+  const wrong = reviewed.length - correct.length
   const next = items.find(item => score(paper, item) == null)
   const edit = (fields: Partial<Attempt>, target?: BookQuestion) => {
     const changed = { ...paper, ...fields, updated: Date.now() }
@@ -80,7 +82,7 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
       <div className="paper-title">
         <h1>{unit.book}</h1>
       </div>
-      <button className="switch-paper chapters-button" onClick={openDirectory}><ListTree size={16}/>章节目录</button>
+      <button className="switch-paper chapters-button" onClick={openDirectory}><ListTree size={16}/>{unit.mock ? '试卷目录' : '章节目录'}</button>
     </div>
     <div className="layout">
       <div className="paper-main">
@@ -95,9 +97,9 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
           answer={answer} grade={points => edit({ grades: { ...paper.grades, [paper.current]: points } }, q)}
           step={delta => go(paper.current + delta)} finish={finish} view={view}/>
         <div className="section-pager">
-          <button disabled={!at} onClick={() => choose(units[at - 1].id)}><ChevronLeft size={17}/>上一节</button>
+          <button disabled={!at} onClick={() => choose(units[at - 1].id)}><ChevronLeft size={17}/>上一{unit.mock ? '套' : '节'}</button>
           <button onClick={() => browse()}><BookOpen size={17}/>全部书目</button>
-          <button disabled={at + 1 === units.length} onClick={() => choose(units[at + 1].id)}>下一节<ChevronRight size={17}/></button>
+          <button disabled={at + 1 === units.length} onClick={() => choose(units[at + 1].id)}>下一{unit.mock ? '套' : '节'}<ChevronRight size={17}/></button>
         </div>
       </div>
       <aside>
@@ -109,23 +111,27 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
       </aside>
     </div>
     {dialog === 'sheet' && <Modal title="答题卡" close={close} className="sheet-dialog">{sheet}</Modal>}
-    {dialog === 'summary' && <Modal title="本节练习统计" close={close} className="small-dialog">
+    {dialog === 'summary' && <Modal title={unit.mock ? '本卷练习统计' : '本节练习统计'} close={close} className="small-dialog">
       <h3>{unit.book}<br/>{unit.code} {unit.name}</h3>
       <div className="stats">
         <div><strong>{stats.answered} <small>/ {items.length}</small></strong>已答题目</div>
-        <div><strong>{correct.length}</strong>已掌握</div>
-        <div><strong>{wrong.length}</strong>需复习</div>
+        {unit.mock ? <div><strong>{stats.total} <small>/ {maximum}</small></strong>当前得分</div> :
+          <div><strong>{correct.length}</strong>已掌握</div>}
+        <div><strong>{wrong}</strong>需复习</div>
       </div>
-      <p className="hint">选择题按原书答案判分，组合选择题和综合题按自评计入。</p>
+      {unit.mock ? <p className="hint">
+        单选题得 {stats.objective} 分，综合题自评得 {stats.subjective} 分。已答综合题中有 {stats.pending} 道待自评。
+        {maximum !== 150 && '本卷按各题印刷分值相加，合计 ' + maximum + ' 分，与常规的 150 分有差异。'}
+      </p> : <p className="hint">选择题按原书答案判分，组合选择题和综合题按自评计入。</p>}
       <div className="modal-actions">
-        <button className="btn secondary" onClick={() => setDialog('restart')}><RotateCcw size={16}/>重练本节</button>
+        <button className="btn secondary" onClick={() => setDialog('restart')}><RotateCcw size={16}/>重练本{part}</button>
         <button className="btn primary" onClick={() => next ? go(next.number) : openDirectory()}>
-          <NotebookPen size={16}/>{next ? '继续本节' : '选择其他章节'}
+          <NotebookPen size={16}/>{next ? '继续本' + part : unit.mock ? '选择其他试卷' : '选择其他章节'}
         </button>
       </div>
     </Modal>}
-    {dialog === 'restart' && <Modal title="重新练习本节" close={close} className="small-dialog">
-      <p className="prompt">清空本节的作答、标记和自评。保留错题和收藏。</p>
+    {dialog === 'restart' && <Modal title={'重新练习本' + part} close={close} className="small-dialog">
+      <p className="prompt">清空本{part}的作答、标记和自评。保留错题和收藏。</p>
       <div className="modal-actions">
         <button className="btn secondary" onClick={close}>取消</button>
         <button className="btn primary" onClick={() => {

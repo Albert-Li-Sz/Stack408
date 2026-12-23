@@ -6,6 +6,7 @@ type Section = Entry & { done: number }
 type Book = {
   title: string
   subject: number
+  mock: boolean
   chapters: Map<string, Section[]>
   sections: number
   count: number
@@ -26,7 +27,7 @@ export function catalog(entries: Unit[], attempts: Store['units']) {
     }
 
     if (!books.has(title)) {
-      books.set(title, { title, subject, chapters: new Map(), sections: 0, count: 0, done: 0 })
+      books.set(title, { title, subject, mock: !!row.mock, chapters: new Map(), sections: 0, count: 0, done: 0 })
     }
     const book = books.get(title)!
     const sections = book.chapters.get(chapter) ?? []
