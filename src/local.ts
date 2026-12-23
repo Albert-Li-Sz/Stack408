@@ -39,6 +39,7 @@ const schema = z.object({
   units: z
     .record(z.string().regex(/^[0-3]-\d+\.\d+$/), attempt.extend({ mode: z.literal('practice') }))
     .default({}),
+  bookTitle: z.string().min(1).max(200).optional(),
   activeUnit: z
     .string()
     .regex(/^[0-3]-\d+\.\d+$/)

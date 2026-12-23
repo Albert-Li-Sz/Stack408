@@ -3,7 +3,7 @@ import {
   Check, ChevronLeft, ChevronRight, CircleCheck, CircleX, ClipboardCheck,
   Flag, Image, Lightbulb, RotateCcw, ScanLine, Star, X, ZoomIn
 } from 'lucide-react'
-import { letters, sourceLabel, subjects, type Exercise } from './bank.ts'
+import { bookPosition, letters, sourceLabel, subjects, type Exercise } from './bank.ts'
 import { noteFor } from './notes.ts'
 import { isTesting, validGrade, type Attempt } from './practice.ts'
 import { imageUrl } from './bookPack.ts'
@@ -149,7 +149,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
   const scoreNow = paper.grades[n]
   return <article className={'question panel' + (book ? ' book-question' : '')} aria-label={title}>
     <header className="question-top">
-      <h2 className="question-id">{title}</h2>
+      <h2 className="question-id" aria-label={book ? title : undefined}>{book ? bookPosition(q) : title}</h2>
       <span className="tag type">{q.answer ? '单选题' : book && q.kind === 'group' ? '组合选择' : '综合题'}</span>
       {!book && <span className="tag subject">{subjects[q.subject]}</span>}
       <span className="points">{book ? '第 ' + q.page + ' 页' : q.points + ' 分'}</span>

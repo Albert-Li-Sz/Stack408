@@ -20,7 +20,7 @@ type Overlay = 'switch' | 'start' | 'settings' | 'me' | 'pause' | 'sheet' | 'sub
 
 export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const { store, setStore, warning, restore } = useStudy(bank, books)
-  const [page, setPage] = useState<Page>(() => store.inBook && books.length ? 'books' : 'practice')
+  const [page, setPage] = useState<Page>(() => store.inBook ? 'books' : 'practice')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [target, setTarget] = useState<number>()
   const [focus, setFocus] = useState(false)
@@ -194,14 +194,17 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const timerProps = { paper, now, pause: () => setOverlay('pause') }
   const nav = (Object.keys(pages) as Page[]).map(p => {
     const { icon: Icon, label } = pages[p]
-    return <button key={p} aria-current={page === p ? 'page' : undefined} onClick={() => navigate(p)}>
+    return <button key={p} aria-current={page === p ? 'page' : undefined} onClick={() => {
+      if (p === 'books') change({ bookTitle: undefined, activeUnit: undefined })
+      navigate(p)
+    }}>
       <Icon size={18} />{label}
     </button>
   })
 
   function recover(state: Store) {
     restore(state)
-    setPage(state.inBook && books.length ? 'books' : 'practice')
+    setPage(state.inBook ? 'books' : 'practice')
     setNow(Date.now())
     setRound(n => n + 1)
     close()
@@ -287,7 +290,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       </main>}
     {overlay === 'menu' && <Modal title={siteName} close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
-    {overlay === 'me' && <Profile bank={bank} books={books} restore={recover} items={page === 'books' && books.length ? (books.find(u => u.id === store.activeUnit) || books[0]).questions : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
+    {overlay === 'me' && <Profile bank={bank} books={books} restore={recover} items={page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
     {overlay === 'switch' && <Papers bank={bank} store={store} select={select} close={close}/>}
     {overlay === 'pause' && <PauseDialog paper={paper} resume={close}/>}

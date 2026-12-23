@@ -60,8 +60,8 @@ test('Wangdao 2027 local bank has only paired non-exam exercises and unambiguous
   assert.equal(items.filter(q => q.kind === 'essay').length, 313)
   assert.equal(items.filter(q => q.kind === 'group').length, 36)
   assert.deepEqual(subjects.map((_, s) => items.filter(q => q.subject === s).length), [585,462,555,490])
-  assert.equal(sourceLabel(items[0]), '《数据结构》第 1 章第 1 节选择题第 1 题')
-  assert.equal(sourceLabel(items[5]), '《数据结构》第 1 章第 1 节综合题第 1 题')
+  assert.equal(sourceLabel(items[0]), '2027王道《数据结构》考研复习指导 · 第 1 章第 1 节选择题第 1 题')
+  assert.equal(sourceLabel(items[5]), '2027王道《数据结构》考研复习指导 · 第 1 章第 1 节综合题第 1 题')
   for (const q of items) {
     assert.ok(!/统考真题/.test(q.preview), q.id)
     if (q.kind === 'single') assert.match(q.answer, /^[ABCD]$/)

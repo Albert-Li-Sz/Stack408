@@ -20,6 +20,7 @@ export type Store = {
   across: boolean
   sessions: Record<string, Paper>
   units: Record<string, Attempt>
+  bookTitle?: string
   activeUnit?: string
   inBook?: boolean
   favorites: string[]

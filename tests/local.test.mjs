@@ -16,6 +16,9 @@ test('legacy guest progress, book records and local statistics survive a backup 
   delete old.units
   old.sessions[old.active].answers = { 1: 'A', 2: 'C' }
   const state = readStudy(old, bank, [], now)
+  state.inBook = true
+  state.bookTitle = '2027王道《数据结构》考研复习指导'
+  state.activeUnit = '0-1.1'
   state.units['0-1.1'] = { ...newAttempt(), answers: { 1: 'C' } }
   state.favorites = ['2026-1', 'wd27-0-1.1-q1']
   state.mistakes = ['2026-2']
@@ -78,6 +81,9 @@ test('local Wangdao pack uses exact image boundaries and rejects truncation or p
   }
   const { books, images } = await parsePack(pack())
   const q = books[0].questions[0]
+  assert.equal(books[0].book, '2027王道《数据结构》考研复习指导')
+  assert.equal(q.book, books[0].book)
+  assert.equal(q.id, 'wd27-0-1.1-q1')
   assert.equal(await images.get(q.image).text(), 'ab')
   assert.equal(await images.get(q.solution).text(), 'cdef')
   await assert.rejects(parsePack(pack('q1', 'abc')))

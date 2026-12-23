@@ -549,7 +549,6 @@ select { cursor: pointer; color: var(--text); background-color: var(--surface); 
 }
 
 /* Chapter navigation */
-.lecture .paper-title { gap: 12px }
 .lecture .chapters-button { padding: 0 14px; min-height: 37px; font-size: 14px; gap: 8px }
 .lecture .course { background-image: linear-gradient(90deg,#e3f8ef 0%,rgba(227,248,239,.82) 55%,transparent 90%), url("/mountains.svg"); width: 100%; align-items: flex-start; white-space: normal; text-align: left; gap: 7px }
 .course span { font-size: 14px; font-weight: 550; color: #366b5d; display: flex; align-items: center; gap: 7px }
@@ -566,18 +565,7 @@ select { cursor: pointer; color: var(--text); background-color: var(--surface); 
 .book-judge strong { margin-right: auto }
 .book-judge button[aria-pressed=true] { background: var(--pale); color: var(--deep); border-color: var(--brand) }
 .book-judge .btn { padding: 5px 15px; min-height: 37px; font-size: 14px }
-.directory { width: min(92vw,660px) }
-.book-tabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 19px }
-.book-tabs button { background: var(--soft); font-size: 14px; padding: 10px 4px; border-radius: 9px; font-weight: 550 }
-.book-tabs button[aria-pressed=true] { background: var(--pale); color: var(--deep); box-shadow: inset 0 0 0 1px var(--tint) }
-.unit-list { max-height: min(55dvh, 540px); padding: 0 7px 2px 0; overflow: auto }
-.unit-list section + section { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px }
-.unit-list h3 { margin: 9px 0 }
-.unit-list button { width: 100%; padding: 11px 9px; gap: 9px; text-align: left; white-space: normal; font-size: 14px; border-radius: 8px; color: var(--sub); justify-content: start }
-.unit-list button small { flex: none; margin-left: auto; font-size: 12px }
-.unit-list button:hover, .unit-list button[aria-pressed=true] { background: var(--light); color: var(--deep) }
-.question-link strong { white-space: normal }
-.missing { margin-top: 36px }
+.question-link strong, .profile-row { white-space: normal; text-align: left }
 @media (max-width: 1130px) {
   .book-question .question-id { font-size: 15px }
   .book-question .points { display: none }
@@ -592,15 +580,12 @@ select { cursor: pointer; color: var(--text); background-color: var(--surface); 
 }
 @media (max-width: 720px) {
   .lecture .chapters-button { border: 1px solid var(--border); background: var(--surface); padding-inline: 9px; gap: 4px; font-size: 13px; min-height: 34px }
-  .book-tabs { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 @media (max-width: 570px) {
   .book-question .question-top { align-content: center; height: auto; min-height: 83px; padding-block: 12px; row-gap: 7px }
   .book-question .question-id { font-size: 14px; letter-spacing: -.15px; line-height: 1.5 }
   .book-question .actions { top: auto; bottom: 0; transform: translateY(-3px); gap: 0 }
   .book-question .points { display: inline-flex }
-  .lecture .paper-title { gap: 5px }
-  .lecture .paper-title .tag { padding: 3px 6px }
   .book-judge { gap: 6px }
   .book-judge .btn { padding-inline: 11px }
 }

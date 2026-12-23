@@ -7,6 +7,7 @@ React 和 TypeScript 负责界面与答题状态，Vite 生成相对路径的静
 | `src/main.tsx`、`src/bank.ts` | 加载真题索引和可用讲义，生成原卷题号、来源、分值与关联材料 |
 | `src/practice.ts`、`src/App.tsx` | 练习与考试状态、筛选、计时、交卷、批阅、自评、错题与归档 |
 | `src/useStudy.ts`、`src/local.ts`、`src/Backup.tsx` | 校验旧记录、持久化、统计、导出与确认恢复 |
+| `src/bookDirectory.json`、`src/catalog.ts`、`src/BookCatalog.tsx` | 按完整书名、章、节展示目录与进度。有本机讲义时使用实际索引，公开目录仅含书目、章节编号和题量，由 `scripts/wangdao.py` 与索引一起生成。 |
 | `src/bookPack.ts`、`src/BookImport.tsx` | 保存和读取私有讲义包，按需将题图和解析转换为本地对象 URL |
 | `src/providers.ts`、`src/ai.ts`、`src/modelApi.ts`、`src/Tutor.tsx` | 配置与密钥管理、思考强度、题目与对话、三种 API 的图文请求与回复解析 |
 | `src/offline.ts`、`scripts/worker.js` | 本站静态资源缓存和按试卷或章节离线保存 |

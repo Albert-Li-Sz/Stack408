@@ -40,16 +40,23 @@ export type BookQuestion = Omit<Question, 'year'> & {
 export type Exercise = Question | BookQuestion
 export type Unit = Omit<SourceUnit, 'questions'> & { questions: BookQuestion[] }
 
+// Older local indexes and personal imports store the short subject name.
+export function fullBookTitle(name: string) {
+  return /^(数据结构|计算机组成原理|操作系统|计算机网络)$/.test(name)
+    ? '2027王道《' + name + '》考研复习指导' : name
+}
+
 export function prepareBooks(raw: SourceUnit[]): Unit[] {
   return raw.map(unit => {
+    const book = fullBookTitle(unit.book)
     const [chapter, section] = unit.code.split('.').map(Number)
     return {
-      ...unit,
+      ...unit, book,
       questions: unit.questions.map(({ ref, number, ...item }, index) => {
         const base = './wangdao/' + unit.id + '/' + ref
         // Separate the printed number from the position. Both sections start at 01.
         return {
-          ...item, unit: unit.id, subject: unit.subject, chapter, section, book: unit.book,
+          ...item, unit: unit.id, subject: unit.subject, chapter, section, book,
           id: 'wd27-' + unit.id + '-' + ref, number: index + 1, printed: number,
           points: 1, materials: [], image: base + '.webp', solution: base + '-answer.webp'
         }
@@ -110,11 +117,13 @@ export function prepareBank(raw: Record<string, SourceQuestion[]>): Bank {
   return bank
 }
 
+export function bookPosition(q: BookQuestion) {
+  const kind = q.kind === 'essay' ? '综合题' : '选择题'
+  return '第 ' + q.chapter + ' 章第 ' + q.section + ' 节' + kind + '第 ' + q.printed + ' 题'
+}
+
 export function sourceLabel(q: Exercise) {
-  if ('book' in q) {
-    const kind = q.kind === 'essay' ? '综合题' : '选择题'
-    return '《' + q.book + '》第 ' + q.chapter + ' 章第 ' + q.section + ' 节' + kind + '第 ' + q.printed + ' 题'
-  }
+  if ('book' in q) return q.book + ' · ' + bookPosition(q)
   return q.year + ' 年第 ' + q.number + ' 题'
 }
 

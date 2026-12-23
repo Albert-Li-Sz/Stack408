@@ -1,11 +1,11 @@
 import { useState, type Dispatch, type SetStateAction } from 'react'
 import {
-  BookOpen, BookOpenText, Check, ChevronDown, ChevronLeft, ChevronRight,
+  BookOpen, ChevronDown, ChevronLeft, ChevronRight,
   LayoutGrid, ListTree, NotebookPen, RotateCcw
 } from 'lucide-react'
 import { type BookQuestion, type Unit } from './bank.ts'
-import { checkMistakes, hasAnswer, newAttempt, score, summarize, toggle, type Attempt, type Store } from './practice.ts'
-import { BookImport } from './BookImport.tsx'
+import { checkMistakes, newAttempt, score, summarize, toggle, type Attempt, type Store } from './practice.ts'
+import { BookCatalog } from './BookCatalog.tsx'
 import { QuestionPanel } from './QuestionPanel.tsx'
 import { AnswerSheet, Modal, type Viewer } from './ui.tsx'
 
@@ -23,42 +23,40 @@ export function chooseBook(s: Store, unit: Unit, n?: number, retry = false): Sto
     p.answers = { ...p.answers }
     delete p.answers[n]
   }
-  return { ...s, activeUnit: unit.id, units: { ...s.units, [unit.id]: p } }
+  return { ...s, bookTitle: unit.book, activeUnit: unit.id, units: { ...s.units, [unit.id]: p } }
 }
 
 export function BookStudy({ books, store, setStore, view }: BookProps) {
-  const [dialog, setDialog] = useState<'directory' | 'sheet' | 'summary' | 'restart' | null>(null)
-  const unit = books.find(b => b.id === store.activeUnit) ?? books[0]
-  const [tab, setTab] = useState(unit?.subject ?? 0)
+  const [dialog, setDialog] = useState<'sheet' | 'summary' | 'restart' | null>(null)
   const [round, setRound] = useState(0)
-  if (!unit) return <main className="container"><section className="empty panel missing">
-    <BookOpenText size={32}/><h2>王道考研讲义</h2>
-    <BookImport/>
-  </section></main>
+  const unit = books.find(b => b.id === store.activeUnit)
+  const close = () => setDialog(null)
+  function browse(bookTitle?: string) {
+    setStore(s => ({ ...s, bookTitle, activeUnit: undefined }))
+    close()
+    window.scrollTo({ top: 0 })
+  }
+  function choose(id?: string) {
+    const target = books.find(b => b.id === id)
+    // Keep the chosen section across the reload after a local import.
+    setStore(s => target ? chooseBook(s, target) : { ...s, activeUnit: id })
+    close()
+    if (target) window.scrollTo({ top: 0 })
+  }
+  if (!unit) return <BookCatalog books={books} store={store} browse={browse} open={choose}/>
+  const openDirectory = () => browse(unit.book)
   const paper = store.units[unit.id] ?? newAttempt()
   const items = unit.questions
   const index = paper.current - 1
   const q = items[index]
-  const units = books.filter(b => b.subject === unit.subject)
+  const units = books.filter(b => b.book === unit.book)
   const at = units.indexOf(unit)
   const stats = summarize(paper, items)
   const reviewed = items.filter(item => score(paper, item) != null)
   const correct = reviewed.filter(item => score(paper, item) === item.points)
   const wrong = reviewed.filter(item => score(paper, item) === 0)
   const next = items.find(item => score(paper, item) == null)
-  const bookNames = [...new Set(books.map(b => b.book))]
-  const chapters = books.filter(b => b.subject === tab)
-  const close = () => setDialog(null)
-  function openDirectory() {
-    setTab(unit.subject)
-    setDialog('directory')
-  }
-  function choose(target: Unit) {
-    setStore(s => chooseBook(s, target))
-    close()
-    window.scrollTo({ top: 0 })
-  }
-  function edit(fields: Partial<Attempt>, target?: BookQuestion) {
+  const edit = (fields: Partial<Attempt>, target?: BookQuestion) => {
     const changed = { ...paper, ...fields, updated: Date.now() }
     setStore(s => ({ ...s, activeUnit: unit.id, units: { ...s.units, [unit.id]: changed },
       mistakes: target ? checkMistakes(s.mistakes, changed, [target]) : s.mistakes }))
@@ -80,10 +78,9 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
   return <main className="container lecture">
     <div className="paper-bar">
       <div className="paper-title">
-        <h1>王道考研讲义</h1>
-        <span className="tag type">2027 版</span>
+        <h1>{unit.book}</h1>
       </div>
-      <button className="switch-paper chapters-button" onClick={openDirectory}><ListTree size={16}/>切换书目与章节<ChevronDown size={15}/></button>
+      <button className="switch-paper chapters-button" onClick={openDirectory}><ListTree size={16}/>章节目录</button>
     </div>
     <div className="layout">
       <div className="paper-main">
@@ -98,9 +95,9 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
           answer={answer} grade={points => edit({ grades: { ...paper.grades, [paper.current]: points } }, q)}
           step={delta => go(paper.current + delta)} finish={finish} view={view}/>
         <div className="section-pager">
-          <button disabled={!at} onClick={() => choose(units[at - 1])}><ChevronLeft size={17}/>上一节</button>
-          <button onClick={openDirectory}><ListTree size={17}/>章节目录</button>
-          <button disabled={at + 1 === units.length} onClick={() => choose(units[at + 1])}>下一节<ChevronRight size={17}/></button>
+          <button disabled={!at} onClick={() => choose(units[at - 1].id)}><ChevronLeft size={17}/>上一节</button>
+          <button onClick={() => browse()}><BookOpen size={17}/>全部书目</button>
+          <button disabled={at + 1 === units.length} onClick={() => choose(units[at + 1].id)}>下一节<ChevronRight size={17}/></button>
         </div>
       </div>
       <aside>
@@ -111,28 +108,9 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
         {sheet}
       </aside>
     </div>
-    {dialog === 'directory' && <Modal title="王道考研讲义 · 2027 版" close={close} className="directory">
-      <div className="book-tabs">
-        {bookNames.map((name, i) => <button key={name} aria-pressed={tab === i} onClick={() => setTab(i)}>{name}</button>)}
-      </div>
-      <div className="unit-list" key={tab}>
-        {[...new Set(chapters.map(b => b.chapter))].map(chapter => <section key={chapter}>
-          <h3>{chapter}</h3>
-          {chapters.filter(b => b.chapter === chapter).map(section => {
-            const saved = store.units[section.id]
-            const done = saved ? section.questions.filter(item => hasAnswer(saved, item.number)).length : 0
-            return <button key={section.id} aria-pressed={unit.id === section.id} onClick={() => choose(section)}>
-              <span>{section.code}　{section.name}</span>
-              <small>{done} / {section.questions.length}</small>
-              {unit.id === section.id ? <Check size={15}/> : <ChevronRight size={15}/>}
-            </button>
-          })}
-        </section>)}
-      </div>
-    </Modal>}
     {dialog === 'sheet' && <Modal title="答题卡" close={close} className="sheet-dialog">{sheet}</Modal>}
     {dialog === 'summary' && <Modal title="本节练习统计" close={close} className="small-dialog">
-      <h3>《{unit.book}》 {unit.code} {unit.name}</h3>
+      <h3>{unit.book}<br/>{unit.code} {unit.name}</h3>
       <div className="stats">
         <div><strong>{stats.answered} <small>/ {items.length}</small></strong>已答题目</div>
         <div><strong>{correct.length}</strong>已掌握</div>

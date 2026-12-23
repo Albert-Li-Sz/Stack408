@@ -81,7 +81,7 @@ function Records({ bank, store, select, books, openBook }: LibraryProps & BookLi
       const stats = summarize(p, unit.questions)
       return <button key={unit.id} className="record" onClick={() => openBook(unit.id)}>
         <span className="row-icon"><LibraryBig/></span>
-        <div><strong>《{unit.book}》{unit.code} {unit.name}</strong><span className="tag type">王道</span>
+        <div><strong>{unit.book}</strong><p>{unit.code} {unit.name}</p>
           <p>已答 {stats.answered} / {unit.questions.length} 题　{timeLabel(p.updated)}</p>
         </div>
         <span className="record-action">继续答题<ChevronRight size={17}/></span>
@@ -149,7 +149,7 @@ export function Library({ page, bank, books, store, select, openBook, remove }: 
           {!filtered.length && <p className="empty">没有符合筛选条件的题目</p>}
           {filtered.map(q => <div className="list-item" key={q.id}>
             <button className="question-link" onClick={() => 'unit' in q ? openBook(q.unit, q.number) : select(q.year, 'practice', q.number)}>
-              <strong>{sourceLabel(q)}</strong><span className="tag type">{'unit' in q ? '王道' : subjects[q.subject]}</span>
+              <strong>{sourceLabel(q)}</strong>{'year' in q && <span className="tag type">{subjects[q.subject]}</span>}
               <p>{preview(q)}</p>
             </button>
             <button className="icon-btn" title={page === 'favorites' ? '取消收藏' : '移出错题本'}
@@ -195,7 +195,7 @@ export function Profile({ close, items, store, bank, books, restore, settings }:
   const [progress, setProgress] = useState<number | 'error' | 'done'>()
   const year = store.sessions[store.active].year
   const first = items[0]
-  const material = 'unit' in first ? '《' + first.book + '》' + first.chapter + '.' + first.section + ' 节' : year + ' 年试卷'
+  const material = first && 'unit' in first ? first.book + ' · ' + first.chapter + '.' + first.section + ' 节' : year + ' 年试卷'
   return <Modal title="我的学习" close={close} className="profile small-dialog">
     <div className="user"><img src="./avatar.svg" alt=""/><div><b>本机学习记录</b>
       <p>进度保存在当前浏览器，换设备前请导出备份。</p></div></div>
@@ -224,7 +224,7 @@ export function Profile({ close, items, store, bank, books, restore, settings }:
       {hasPack() && <RemoveBooks/>}
     </>}
     <button className="profile-row" onClick={settings}><Settings size={18}/>练习设置<ChevronRight size={17}/></button>
-    {offline && !(hasPack() && 'unit' in first) && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
+    {offline && first && !(hasPack() && 'unit' in first) && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
       onClick={() => {
         setProgress(0)
         downloadPaper(items, setProgress).then(() => setProgress('done')).catch(() => setProgress('error'))
@@ -238,7 +238,7 @@ export function Profile({ close, items, store, bank, books, restore, settings }:
         '通过局域网访问时，请保持电脑和手机在同一网络。离线保存需使用 HTTPS 或本机地址打开正式构建。'}</p>
       <h3><Laptop size={17}/>题库来源</h3>
       <p>2009–2026 年真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
-      <p>非真题支持本机导入 2027 版王道考研复习指导，按原书章节和题号编排。</p>
+      <p>非真题按 2027 版王道考研复习指导的书名、章节和原题号编排，讲义可在本机导入。</p>
       <div className="links">
         <a href={source} target="_blank" rel="noreferrer">GitHub 仓库<ExternalLink size={13}/></a>
         <a href={paperPath(year)} target="_blank" rel="noreferrer">当前原卷<ExternalLink size={13}/></a>

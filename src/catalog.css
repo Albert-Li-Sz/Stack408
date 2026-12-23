@@ -1,0 +1,99 @@
+.catalog .paper-bar { padding-bottom: 21px }
+.catalog .paper-title { gap: 12px }
+.catalog .paper-title h1, .lecture .paper-title h1 { white-space: normal; overflow-wrap: anywhere; word-break: keep-all }
+.catalog .paper-title h1, .lecture .paper-title h1, .book-info strong { line-height: 1.45 }
+.shelf-back, .catalog-import button { gap: 6px; min-height: 38px; font-weight: 550; color: var(--deep) }
+.book-grid, .unit-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)) }
+.book-grid { gap: 18px }
+.book-card {
+  --cover: #09836b;
+  padding: 28px 26px; gap: clamp(18px, 2vw, 30px);
+  justify-content: start; text-align: left; white-space: normal;
+}
+.book-card[data-subject="1"] { --cover: #426bc0 }
+.book-card[data-subject="2"] { --cover: #9360b6 }
+.book-card[data-subject="3"] { --cover: #ba6b2f }
+.book-card:hover { border-color: var(--tint); box-shadow: 0 4px 16px rgba(30,90,66,.07) }
+.book-card > svg { color: var(--muted) }
+.book-card:hover > svg { color: var(--deep) }
+.book-cover {
+  position: relative; isolation: isolate; overflow: hidden; flex: none;
+  display: grid; place-items: center; width: 80px; aspect-ratio: .78;
+  color: white; border-radius: 5px 10px 10px 5px; padding-left: 6px;
+  background: linear-gradient(90deg, #0001 4%, #fff2 7%, #0001 10%, transparent 14%),
+    linear-gradient(150deg, #fff3, transparent 70%),var(--cover);
+  box-shadow: inset 0 -3px 0 #0002, 0 4px 7px #17232e12;
+}
+.book-cover::before, .book-cover::after {
+  content: ""; position: absolute; border-radius: 50%; width: 150%; aspect-ratio: 1;
+  border: 1px solid #fff5; background: #fff1; z-index: -1;
+  top: 71%; right: 11%;
+}
+.book-cover::after { top: 65%; right: -75% }
+.book-cover svg { stroke-width: 1.6 }
+.book-info { display: grid; flex: 1; min-width: 0; gap: 5px; color: var(--sub); font-variant-numeric: tabular-nums }
+.book-info strong { font-size: clamp(16px, 1.44vw, 19px); color: var(--ink); font-weight: 650; word-break: keep-all; overflow-wrap: anywhere }
+.book-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 6px }
+.book-progress progress {
+  width: min(44%,160px); height: 5px; border: none; border-radius: 10px; overflow: hidden;
+  appearance: none; background: var(--toggle);
+}
+.book-progress progress::-webkit-progress-bar { background: var(--toggle) }
+.book-progress progress::-webkit-progress-value { background: var(--cover) }
+.book-progress progress::-moz-progress-bar { background: var(--cover) }
+.catalog-import {
+  display: flex; gap: 14px; align-items: center; justify-content: space-between;
+  padding: 4px 0; color: var(--sub); font-size: 13px;
+}
+.book-grid + .catalog-import { margin-top: 14px }
+.catalog-import + .chapter-list { margin-top: 12px }
+.import-dialog strong { display: block; margin-bottom: 9px; font-size: 15px }
+.import-dialog p { color: var(--sub); line-height: 1.8 }
+.import-dialog p:last-of-type { font-size: 13px }
+.import-dialog .btn { margin: 18px 0 12px; width: 100% }
+.chapter-list { display: grid; gap: 15px }
+.chapter-list section { padding: 19px 24px }
+.chapter-list h2 { font-size: 17px; padding-bottom: 12px; border-bottom: 1px solid var(--line) }
+.unit-list { padding-top: 8px; column-gap: 30px }
+.unit-list button {
+  padding: 12px 10px; gap: 10px; border-radius: 9px; text-align: left; white-space: normal;
+  color: var(--text); justify-content: start; font-size: 15px;
+}
+.unit-list button:hover { background: var(--light) }
+.unit-list small { color: var(--sub); font-size: 13px; margin-left: auto; white-space: nowrap }
+.unit-list svg { color: var(--muted) }
+.unit-list .unit-done { color: var(--deep) }
+.unit-code { font-weight: 600; color: var(--deep); font-variant-numeric: tabular-nums }
+@media (max-width: 920px) {
+  .book-card { padding: 23px 20px; gap: 14px }
+  .book-cover { width: 65px }
+  .book-info strong { font-size: 16px }
+  .unit-list { column-gap: 12px }
+  .unit-list button { font-size: 14px; padding-inline: 4px }
+}
+@media (max-width: 720px) {
+  .catalog .paper-bar { padding-bottom: 14px }
+  .catalog .paper-title { gap: 7px }
+  .book-grid, .unit-list { grid-template-columns: 1fr }
+  .book-grid, .chapter-list { gap: 12px }
+  .book-card { padding: 17px; gap: 17px }
+  .book-cover { width: 60px }
+  .book-cover svg { width: 26px }
+  .book-info { font-size: 13px; gap: 3px }
+  .book-info strong { font-size: clamp(15px, 4.05vw, 17px) }
+  .book-progress { margin-top: 2px }
+  .chapter-list section { padding: 16px 15px 10px }
+  .chapter-list h2 { font-size: 16px }
+  .unit-list { padding-top: 3px }
+  .unit-list button { gap: 7px; padding-inline: 0 }
+  .unit-list small { font-size: 12px }
+  .catalog-import { gap: 8px }
+  .catalog-import button { padding-inline: 4px }
+  .shelf-back { font-size: 13px }
+}
+@media (max-width: 365px) {
+  .book-card { padding: 14px; gap: 12px }
+  .book-info { font-size: 12px }
+  .book-info strong { font-size: 14px }
+  .book-cover { width: 52px }
+}
