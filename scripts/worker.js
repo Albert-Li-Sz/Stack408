@@ -5,10 +5,11 @@ const images = prefix + 'bank-__IMAGES__'
 const bookImages = prefix + 'wangdao-__BOOK_IMAGES__'
 const mockImages = prefix + 'mock-__MOCK_IMAGES__'
 const englishImages = prefix + 'english-__ENGLISH_IMAGES__'
-const imageCache = path => caches.open(path.startsWith('english/') ? englishImages : path.startsWith('mock/') ? mockImages :
+const mathImages = prefix + 'math-__MATH_IMAGES__'
+const imageCache = path => caches.open(path.startsWith('math/') ? mathImages : path.startsWith('english/') ? englishImages : path.startsWith('mock/') ? mockImages :
   path.startsWith('wangdao/') ? bookImages : images)
 const shell = __SHELL__
-const picture = /^(?:english\/[12]-\d{4}\/(?:[1-9]|1[0-4])|bank\/\d{4}\/(?:s?\d+|shared)|(?:wangdao\/[0-3]-\d+\.\d+\/[eq]\d+|mock\/202[567]-[1-8]\/(?:[1-9]|[1-3]\d|4[0-7]))(?:-answer)?)\.webp$/
+const picture = /^(?:math\/[123]-\d{4}(?:-I{1,3}|-IV|-V)?\/(?:[1-9]|1\d|2[0-4])(?:-answer)?|english\/[12]-\d{4}\/(?:[1-9]|1[0-4])|bank\/\d{4}\/(?:s?\d+|shared)|(?:wangdao\/[0-3]-\d+\.\d+\/[eq]\d+|mock\/202[567]-[1-8]\/(?:[1-9]|[1-3]\d|4[0-7]))(?:-answer)?)\.webp$/
 const url = path => new URL(path, self.registration.scope).href
 
 self.addEventListener('install', event => {
@@ -30,7 +31,7 @@ self.addEventListener('activate', event => {
     // Open tabs can still lazy-load the previous Markdown bundle after activation.
     const previous = keys.filter(key => key.startsWith(prefix + 'web-') && key !== app).at(-1)
     for (const key of keys) {
-      if (key.startsWith(prefix) && ![app, previous, images, bookImages, mockImages, englishImages].includes(key)) await caches.delete(key)
+      if (key.startsWith(prefix) && ![app, previous, images, bookImages, mockImages, englishImages, mathImages].includes(key)) await caches.delete(key)
     }
     await self.clients.claim()
   })())

@@ -3,7 +3,8 @@ import {
   Check, ChevronLeft, ChevronRight, CircleCheck, CircleX, ClipboardCheck,
   Flag, Image, Lightbulb, RotateCcw, ScanLine, Star, X, ZoomIn
 } from 'lucide-react'
-import { bookPosition, isPolitics, letters, sourceLabel, subjects, type Exercise } from './bank.ts'
+import { bookPosition, isMath, isPolitics, mathTypes, letters, sourceLabel, subjects, type Exercise } from './bank.ts'
+import { mathChoice } from './math.ts'
 import { politicsTypes, toggleChoice } from './politics.ts'
 import { PoliticsMaterial, PoliticsReference } from './PoliticsMaterial.tsx'
 import { noteFor } from './notes.ts'
@@ -23,6 +24,7 @@ type Props = {
   star: () => void
   answer: (s: string, draft?: boolean) => void
   pendingChoice?: string
+  figure?: { width: number, parts: number[][] }
   grade: (s: number) => void
   step: (delta: number) => void
   finish: () => void
@@ -56,7 +58,18 @@ function Stem({ text }: { text: string }) {
   </div>
 }
 
-export function Scan({ src, title, view }: Viewer & { view: Props['view'] }) {
+// Use the same local WebP for the full-size view and each clipped formula.
+// Coordinates are generated only when the crops cover the full printed content.
+function Formula({ src, title, width, rect, failed }: Viewer & {
+  width: number, rect: number[], failed?: () => void
+}) {
+  const [x, y, w, h] = rect
+  return <span className="formula-crop" style={{ aspectRatio: w + ' / ' + h, width: 'min(100%, calc(var(--reading) * ' + w / 32 + '))' }}>
+    <img src={src} alt={title} onError={failed} style={{ width: 100 * width / w + '%', left: -100 * x / w + '%', top: -100 * y / h + '%' }}/>
+  </span>
+}
+
+export function Scan({ src, title, view, figure }: Viewer & { view: Props['view'], figure?: Props['figure'] }) {
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   if (failed) return <button className="btn secondary wide" onClick={() => {
@@ -64,7 +77,8 @@ export function Scan({ src, title, view }: Viewer & { view: Props['view'] }) {
     setFailed(false)
   }}><RotateCcw size={16} />图片未加载，点此重试</button>
   return <button className="scan" onClick={() => view({ src: imageUrl(src), title })} aria-label={'放大查看' + title}>
-    <img key={attempt} src={imageUrl(src)} alt={title} onError={() => setFailed(true)} />
+    {figure ? <Formula key={attempt} src={src} title={title} width={figure.width} rect={figure.parts[0]} failed={() => setFailed(true)}/>
+      : <img key={attempt} src={imageUrl(src)} alt={title} onError={() => setFailed(true)} />}
     <span><ZoomIn size={16} /></span>
   </button>
 }
@@ -97,7 +111,7 @@ export function GradeInput({ value, maximum, change, hint }: { value?: number, m
   </div>
 }
 
-export function QuestionPanel({ q, paper, index, count, favorite, original, mark, star, step, finish, view, answer, grade, pendingChoice = '' }: Props) {
+export function QuestionPanel({ q, figure, paper, index, count, favorite, original, mark, star, step, finish, view, answer, grade, pendingChoice = '' }: Props) {
   const [revealed, setRevealed] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const n = q.number
@@ -107,12 +121,16 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
   const testing = isTesting(paper)
   const visible = !testing && (revealed || tested || (q.answer ? !!value : paper.grades[n] != null))
   const politics = isPolitics(q)
+  const math = isMath(q)
+  const boolean = math && q.mathType === 'boolean'
+  const optionImages = figure?.parts.length === 5
+  const options = boolean ? ['Y', 'N'] : letters
   const multi = politics && q.politics === 'multiple'
   const selectedLetters = value || pendingChoice
   const useScan = !politics && (original || !q.stem || !q.choices)
   const book = 'book' in q
   const lecture = book && !q.mock
-  const note = book || politics ? undefined : noteFor(q.year, n)
+  const note = book || politics || math ? undefined : noteFor(q.year, n)
   const title = sourceLabel(q)
   const finished = index === count - 1
   const feedback = !value ? '参考答案' : value === q.answer ? '回答正确' : '回答错误'
@@ -158,7 +176,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
         e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLSelectElement || document.querySelector('dialog[open]')) return
       const key = e.key.toUpperCase()
-      if (letters.includes(key) && q.answer && !visible) choose(key)
+      if (options.includes(key) && q.answer && !visible) choose(key)
       else if (e.key === 'ArrowRight' && !finished) step(1)
       else if (e.key === 'ArrowLeft' && index > 0) step(-1)
       else if (key === 'F') star()
@@ -170,11 +188,11 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
     return () => window.removeEventListener('keydown', handle)
   })
   const scoreNow = paper.grades[n]
-  return <article className={'question panel' + (book ? ' book-question' : politics ? ' pol-question' : '')} aria-label={title}>
+  return <article className={'question panel' + (book ? ' book-question' : politics ? ' pol-question' : math ? ' math-question' : '')} aria-label={title}>
     <header className="question-top">
-      <h2 className="question-id" aria-label={book || politics ? title : undefined}>{book ? bookPosition(q) : politics ? '第 ' + n + ' 题' : title}</h2>
-      <span className="tag type">{politics ? politicsTypes[q.politics] : q.answer ? '单选题' : book && q.kind === 'group' ? '组合选择' : '综合题'}</span>
-      {!lecture && (!politics || !testing) && <span className="tag subject">{politics ? q.discipline : subjects[q.subject]}</span>}
+      <h2 className="question-id" aria-label={book || politics || math ? title : undefined}>{math ? '第 ' + q.printedNumber + ' 题' : book ? bookPosition(q) : politics ? '第 ' + n + ' 题' : title}</h2>
+      <span className="tag type">{math ? mathTypes[q.mathType] : politics ? politicsTypes[q.politics] : q.answer ? '单选题' : book && q.kind === 'group' ? '组合选择' : '综合题'}</span>
+      {!math && !lecture && (!politics || !testing) && <span className="tag subject">{politics ? q.discipline : subjects[q.subject]}</span>}
       <span className="points">{lecture ? '第 ' + q.page + ' 页' : q.points + ' 分'}</span>
       <div className="actions">
         {!politics && !useScan && <button aria-label="查看原题" title="查看原题" onClick={() => view({ src: imageUrl(q.image), title })}>
@@ -189,6 +207,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
       </div>
     </header>
     <div className="question-body">
+      {math && q.mathType === 'single' && !q.answer && <p className="score-note">本题参考答案有争议，保留题面，按自评计分。</p>}
       {book && q.promptNote && <p className="score-note">{q.promptNote}</p>}
       {q.correction && <p className="score-note">{q.correction.label} <a href={q.correction.url} target="_blank" rel="noreferrer">核对来源</a></p>}
       {q.materials.map(m => <details className="material" key={m.src} open>
@@ -196,28 +215,30 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
         <Scan src={m.src} title={m.label} view={view}/>
       </details>)}
       {politics ? <PoliticsMaterial q={q} view={view}/> :
-        useScan ? <Scan src={q.image} title={title} view={view}/> : <Stem text={q.stem!}/>}
+        useScan ? <Scan src={q.image} title={title} view={view} figure={figure}/> : <Stem text={q.stem!}/>}
       {multi && !visible && <p className="pol-multi" role="status">
         <b>{selectedLetters ? '已选 ' + [...selectedLetters].join('、') : '可选多项'}</b>
         {selectedLetters.length === 1 ? '请至少选择两项' : testing ? '交卷前可改选' : '全部选对才得分'}
       </p>}
-      {q.answer ? <div className={'choices' + (useScan ? ' compact' : multi ? ' multi-options' : '')} role="group" aria-label="答案选项">
-        {letters.map((letter, i) => {
+      {q.answer ? <div className={'choices' + (optionImages ? ' math-options' : boolean ? ' boolean compact' : useScan ? ' compact' : multi ? ' multi-options' : '')} role="group" aria-label="答案选项">
+        {options.map((letter, i) => {
           const selected = multi ? selectedLetters.includes(letter) : value === letter
           const correct = q.answer!.includes(letter)
           const status = visible ? correct ? 'right' : selected ? 'wrong' : '' : selected ? 'selected' : ''
           return <button key={letter} className={'choice ' + status} aria-pressed={selected}
             disabled={visible} onClick={() => choose(letter)}>
-            <span className="letter">{letter}</span>
+            {optionImages ? <Formula src={q.image!} title={letter} width={figure.width} rect={figure.parts[i + 1]}/> :
+              boolean ? <span>{mathChoice(letter)}</span> : <span className="letter">{letter}</span>}
             {!useScan && <span className="choice-text">{politics ? q.choices![i] : prose(q.choices![i])}</span>}
             {status && <span className="choice-mark">{status === 'wrong' ? <X size={20}/> :
               multi && value && correct && !selected ? <small>漏选</small> : <Check size={20}/>}</span>}
           </button>
         })}
       </div> : paper.mode === 'practice' && <div className="draft">
-        <label htmlFor="essay">我的作答</label>
+        <label htmlFor="essay">{math && q.mathType === 'blank' ? '我的填空答案' : '我的作答'}</label>
         <textarea id="essay" value={value} spellCheck={false} maxLength={5000}
-          placeholder={politics ? '按设问写下作答要点，或在纸上作答后对照要点自评。' : '输入解题过程或代码，也可以在纸上作答后对照答案自评。'}
+          placeholder={math ? (q.mathType === 'blank' ? '输入结果，多个空可分行填写。对照解析自评，等价表达式也可得分。' :
+            '写下关键步骤，或在纸上作答后对照详解自评。') : politics ? '按设问写下作答要点，或在纸上作答后对照要点自评。' : '输入解题过程或代码，也可以在纸上作答后对照答案自评。'}
           onChange={e => answer(e.target.value)} />
         <small>自动保存在本机 · {value.length} / 5000</small>
       </div>}
@@ -227,9 +248,9 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
             {value === q.answer ? <CircleCheck size={19}/> : value ? <CircleX size={19}/> : <Lightbulb size={19}/>}
             {feedback}
           </strong>
-          <span>{politics ? '题库答案' : '正确答案'} <b>{q.answer}</b></span>
-          {value && value !== q.answer && <span>你的选择 <b>{value}</b></span>}
-        </div> : <h3><Lightbulb size={18} />{politics ? '参考作答要点' : '参考答案'}</h3>}
+          <span>{politics ? '题库答案' : '正确答案'} <b>{boolean ? mathChoice(q.answer) : q.answer}</b></span>
+          {value && value !== q.answer && <span>你的选择 <b>{boolean ? mathChoice(value) : value}</b></span>}
+        </div> : <h3><Lightbulb size={18} />{math ? '参考答案与解析' : politics ? '参考作答要点' : '参考答案'}</h3>}
         {politics && <PoliticsReference q={q}/>}
         {book && q.answerNote && <p className="score-note">{q.answerNote}</p>}
         {note && <section className="note">
@@ -242,7 +263,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
           <strong>对照解析自评</strong>
           <button className="btn secondary" aria-pressed={scoreNow === 0} onClick={() => grade(0)}>需复习</button>
           <button className="btn secondary" aria-pressed={scoreNow === 1} onClick={() => grade(1)}>已掌握</button>
-        </div> : <GradeInput value={scoreNow} maximum={q.points} change={grade}/>)}
+        </div> : <GradeInput hint={math ? '对照解析自评，可按 0.5 分计。' : undefined} value={scoreNow} maximum={q.points} change={grade}/>)}
       </div>}
     </div>
     <footer className="question-bottom">
@@ -252,7 +273,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
           {multi && pendingChoice ? <><Check size={18}/>确认答案</> : <><Lightbulb size={19}/>{politics && !q.answer ? '查看要点' :
             q.answer && (q.solution || note || politics) ? '查看解析' : '查看答案'}</>}
         </button>
-        : politics && !q.answer ? <button className="reveal" onClick={showGrade}>查看自评</button>
+        : (politics || math) && !q.answer ? <button className="reveal" onClick={showGrade}>查看自评</button>
           : <button className="reveal" onClick={retry}><RotateCcw size={17}/>重新作答</button>)}
       {testing && <span className="hint">{q.answer ? '交卷后查看答案' : '请在纸上作答'}</span>}
       {tested && <button className="reveal" onClick={finish}>查看成绩</button>}

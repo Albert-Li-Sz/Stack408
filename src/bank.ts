@@ -70,7 +70,20 @@ export type PoliticsQuestion = Omit<Question, 'page' | 'image'> & {
 export function isPolitics(q: Exercise): q is PoliticsQuestion {
   return 'politics' in q
 }
-export type Exercise = Question | BookQuestion | PoliticsQuestion
+export const mathTypes = { single: '单选题', boolean: '判断题', blank: '填空题', solution: '解答题' }
+export type MathLevel = 1 | 2 | 3
+export type MathQuestion = Omit<Question, 'page'> & {
+  mathLevel: MathLevel
+  paper: string
+  title: string
+  mathType: keyof typeof mathTypes
+  printedNumber: string
+  solution: string
+}
+export function isMath(q: Exercise): q is MathQuestion {
+  return 'mathLevel' in q
+}
+export type Exercise = Question | BookQuestion | PoliticsQuestion | MathQuestion
 export type Unit = Omit<SourceUnit, 'questions'> & { mock?: number, questions: BookQuestion[] }
 
 // Older local indexes and personal imports store the short subject name.
@@ -216,6 +229,7 @@ export function bookPosition(q: BookQuestion) {
 
 export function sourceLabel(q: Exercise) {
   if (isEnglish(q)) return q.year + ' 年' + englishName(q.level, q.year) + ' · ' + q.section + ' · 第 ' + q.number + ' 题'
+  if (isMath(q)) return q.title + ' · ' + mathTypes[q.mathType] + ' · 第 ' + q.printedNumber + ' 题'
   if (isPolitics(q)) return q.year + ' 年政治 · 第 ' + q.number + ' 题'
   if ('book' in q) return q.book + ' · ' + bookPosition(q)
   return q.year + ' 年第 ' + q.number + ' 题'

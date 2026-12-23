@@ -7,6 +7,8 @@
   text-align: left; justify-content: start; gap: 21px; padding: 30px; min-height: 160px;
   --accent: var(--deep); --wash: var(--pale);
 }
+.course-card.math:enabled { --accent: #7152b2; --wash: #f0ebff }
+:root[data-theme="dark"] .course-card.math:enabled { --accent: #c8afff; --wash: #362c4a }
 .course-card.english { --accent: var(--blue); --wash: var(--ice) }
 .course-icon {
   display: grid; place-items: center; color: var(--accent); background: var(--wash);

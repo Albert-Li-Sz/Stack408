@@ -26,6 +26,10 @@ public/english/**
 !public/english/[12]-????/
 !public/english/[12]-????/[1-9]*.webp
 *.stack408
+*.apkg
+public/math/**
+!public/math/[123]-????*/
+!public/math/[123]-????*/[1-9]*.webp
 
 .env
 .env.*

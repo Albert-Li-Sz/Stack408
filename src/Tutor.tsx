@@ -13,7 +13,8 @@ import {
   type AskMode,
   type Thread
 } from './protocol.ts'
-import { sourceLabel, type Exercise } from './bank.ts'
+import { mathChoice } from './math.ts'
+import { isMath, sourceLabel, type Exercise } from './bank.ts'
 import { Modal } from './ui.tsx'
 
 const conversations = createStore('Stack408', 'conversations')
@@ -138,7 +139,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           <h3>{sourceLabel(q)}</h3>
           <p>
             {needsVision ? '图文题 · 需要识图模型' : '文字题'}
-            {q.answer && value ? ' · 已选 ' + value : ''}
+            {q.answer && value ? ' · 已选 ' + (isMath(q) ? mathChoice(value) : value) : ''}
           </p>
         </div>
       </div>

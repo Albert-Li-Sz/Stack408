@@ -81,7 +81,7 @@ export function Backup({ store, bank, books, restore }: BackupProps) {
             <div className="backup-preview">
               <b>{new Date(pending.savedAt).toLocaleString('zh-CN')} 的备份</b>
               <p>
-                {Object.keys(pending.state.sessions).length + Object.keys(pending.state.english).length + Object.keys(pending.state.politics).length} 份试卷 · {pending.state.favorites.length} 道收藏
+                {Object.keys(pending.state.sessions).length + Object.keys(pending.state.english).length + Object.keys(pending.state.politics).length + Object.keys(pending.state.math).length} 份试卷 · {pending.state.favorites.length} 道收藏
                 · {pending.state.mistakes.length} 道错题
               </p>
               <p>恢复会替换当前浏览器的全部学习进度。建议先导出现有记录。</p>

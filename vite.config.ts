@@ -11,7 +11,13 @@ export default defineConfig(({ mode }) => {
   return {
     base: './',
     envDir: false,
-    build: { outDir: pages ? 'dist-pages' : 'dist', copyPublicDir: false },
+    build: {
+      outDir: pages ? 'dist-pages' : 'dist',
+      copyPublicDir: false,
+      rolldownOptions: { output: { codeSplitting: { groups: [
+        { name: 'exam-indexes', test: /[/\\]src[/\\](?:mathIndex|politicsIndex|englishKeys)\.json$/ }
+      ] } } }
+    },
     plugins: [
       react(),
       {
@@ -32,6 +38,7 @@ export default defineConfig(({ mode }) => {
             'wangdao',
             'english',
             'politics',
+            'math',
             'mock'
           ]
           for (const name of assets) cpSync(join('public', name), join(dir, name), { recursive: true })
@@ -65,6 +72,7 @@ export default defineConfig(({ mode }) => {
             .replace('__IMAGES__', hash(files.filter((path) => path.startsWith('bank/') && path.endsWith('.webp'))))
             .replace('__BOOK_IMAGES__', hash(files.filter((path) => path.startsWith('wangdao/') && path.endsWith('.webp'))))
             .replace('__ENGLISH_IMAGES__', hash(files.filter((path) => path.startsWith('english/') && path.endsWith('.webp'))))
+            .replace('__MATH_IMAGES__', hash(files.filter((path) => path.startsWith('math/') && path.endsWith('.webp'))))
             .replace('__MOCK_IMAGES__', hash(files.filter((path) => path.startsWith('mock/') && path.endsWith('.webp'))))
           writeFileSync(join(dir, 'sw.js'), worker)
         }

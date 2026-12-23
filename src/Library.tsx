@@ -8,9 +8,10 @@ import {
   ArrowRight, BookOpen, BookOpenCheck, Check, ChevronRight, Download, ExternalLink,
   FileText, History, Laptop, LibraryBig, NotebookPen, Settings, Smartphone, Star, Trash2
 } from 'lucide-react'
+import { mathById, mathLevels, mathNames, mathSource } from './math.ts'
 import { politicsPapers, politicsSource } from './politics.ts'
 import { englishId, englishById, englishSource } from './english.ts'
-import { englishName, isEnglish, subjects, preview, sourceLabel, questionsFor, source, paperPath, type Exercise, type Bank, type Unit } from './bank.ts'
+import { englishName, isEnglish, isMath, subjects, preview, sourceLabel, questionsFor, source, paperPath, type Exercise, type Bank, type Unit } from './bank.ts'
 import { summarize, sessionKey, isTesting, formatTime, type Mode, type Store } from './practice.ts'
 import { Modal } from './ui.tsx'
 import { downloadPaper, offline } from './offline.ts'
@@ -60,7 +61,7 @@ const timeLabel = (stamp: number) => new Date(stamp).toLocaleDateString('zh-CN',
 
 type BookLinks = { books: Unit[], openBook: (id: string, n?: number) => void }
 function Records({ bank, store, select, books, openBook }: LibraryProps & BookLinks) {
-  const history = store.history.filter(record => !record.level && record.course !== 'politics')
+  const history = store.history.filter(record => !record.level && !record.course)
   const recentUnits = books.filter(unit => store.units[unit.id]?.updated)
     .sort((a, b) => store.units[b.id].updated - store.units[a.id].updated)
   const recent = Object.values(store.sessions).filter(p =>
@@ -180,7 +181,7 @@ export function Preferences({ store, change, close }: {
       </div>
     </div>
     <div className="setting">
-      <div><b>原卷排版</b><p>英语和 408 优先展示原题图片，可点击放大</p></div>
+      <div><b>原卷排版</b><p>英语、数学和 408 优先展示整题原图，可点击放大</p></div>
       <button className="switch" role="switch" aria-checked={store.original}
         aria-label="原卷排版" onClick={() => change({ original: !store.original })}/>
     </div>
@@ -202,7 +203,8 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
   const first = items[0]
   const english = Object.values(store.english)
   const politics = Object.values(store.politics)
-  const locked = isTesting(store.sessions[store.active]) || english.some(isTesting) || politics.some(isTesting)
+  const math = Object.values(store.math)
+  const locked = math.some(isTesting) || isTesting(store.sessions[store.active]) || english.some(isTesting) || politics.some(isTesting)
   const political = { name: '思想政治理论', done: 0, objective: 0, correct: 0 }
   for (const p of politics) {
     if (isTesting(p)) continue
@@ -211,7 +213,17 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
     political.objective += summary.correct + summary.wrong
     political.correct += summary.correct
   }
-  const material = first && isEnglish(first) ? first.year + ' 年' + englishName(first.level, first.year) :
+  const mathStats = mathLevels.map(level => ({ name: mathNames[level], done: 0, objective: 0, correct: 0 }))
+  for (const p of math) {
+    if (isTesting(p)) continue
+    const exam = mathById.get(p.paper)!
+    const row = mathStats[exam.mathLevel - 1]
+    const summary = summarize(p, exam.questions)
+    row.done += summary.correct + summary.wrong + Object.keys(p.grades).length
+    row.objective += summary.correct + summary.wrong
+    row.correct += summary.correct
+  }
+  const material = first && isMath(first) ? first.title : first && isEnglish(first) ? first.year + ' 年' + englishName(first.level, first.year) :
     first && 'unit' in first ? first.book + ' · ' + (first.mock ? '第 ' + first.mock + ' 套' : first.chapter + '.' + first.section + ' 节') : year + ' 年试卷'
   return <Modal title="我的学习" close={close} className="profile small-dialog">
     <div className="user"><img src="./avatar.svg" alt=""/><div><b>本机学习记录</b>
@@ -233,7 +245,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
             return <div key={level}><span>{level === 1 ? '英语一（含统考）' : '英语二'}</span>
               <span>{done} 题　{graded ? Math.round(1000 * correct / graded) / 10 + '%' : '—'}</span></div>
           })}
-          {[political, ...stats].map((row) => (
+          {[political, ...mathStats, ...stats].map((row) => (
             <div key={row.name}>
               <span>{row.name}</span>
               <span>
@@ -245,7 +257,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
     <div className="stats">
       <div><strong>{store.mistakes.length}</strong>待复习</div>
       <div><strong>{store.favorites.length}</strong>已收藏</div>
-      <div><strong>{store.history.length + [...Object.values(store.sessions), ...english, ...politics].filter(p => p.submitted).length}</strong>已归档或交卷</div>
+      <div><strong>{store.history.length + [...Object.values(store.sessions), ...english, ...politics, ...math].filter(p => p.submitted).length}</strong>已归档或交卷</div>
     </div>
     {!locked && <>
       <PersonalAIButton/>
@@ -269,6 +281,7 @@ export function Profile({ close, items, store, bank, books, restore, settings, c
       <h3><Laptop size={17}/>题库来源</h3>
       <p>英语真题由 <a href={englishSource} target="_blank" rel="noreferrer">Fantasia1999 / kaoyanzhenti</a> 整理，客观题参考答案来源见选卷页。</p>
       <p>2007–2026 年政治真题来自 <a href={politicsSource} target="_blank" rel="noreferrer">知政 · 考研政治专题真题</a>。学习提示和作答要点供自评参考，政治材料随站点离线缓存。</p>
+      <p>数学一、二、三来自 <a href={mathSource} target="_blank" rel="noreferrer">CHNragdoll / Anki Pipeline</a>。1987–2026 年合订卷及 2027 年考后回忆整理版附逐题详解。</p>
       <p>2009–2026 年 408 真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
       <p>内置 2027 版王道考研复习指导四册共 2,092 道非真题，按原书章节和题号编排。</p>
       <p>王道《计算机专业基础综合考试冲刺模拟题》收录 2025、2026、2027 年版共 24 套、1,128 道题及解析。不同版本有重复题，各套进度独立保存。</p>

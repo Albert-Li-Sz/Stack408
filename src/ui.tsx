@@ -3,7 +3,8 @@ import {
   X, ZoomIn, ZoomOut, RotateCcw, Pause, Timer, LayoutGrid, ChevronDown, ListFilter,
   ClipboardCheck, ChartNoAxesColumn, Check, Play,
 } from 'lucide-react'
-import { englishName, isEnglish, isPolitics, subjects, type Exercise } from './bank.ts'
+import { englishName, isEnglish, isMath, isPolitics, mathTypes, subjects, sourceLabel, type Exercise } from './bank.ts'
+import { mathById } from './math.ts'
 import { politicsTypes } from './politics.ts'
 import { formatTime, hasAnswer, isTesting, needsGrade, remaining, score, summarize, type Attempt, type Paper } from './practice.ts'
 
@@ -80,12 +81,12 @@ export function TimerPanel({ paper, now, pause, mini = false }: {
   </div>
 }
 
-export function PauseDialog({ paper, resume }: { paper: Paper, resume: () => void }) {
+export function PauseDialog({ paper, resume, label }: { paper: Paper, label?: string, resume: () => void }) {
   return <Modal title="已暂停练习" close={resume} className="small-dialog">
     <div className="pause-dialog">
       <Timer size={35} />
       <strong>{formatTime(paper.elapsed)}</strong>
-      <p>{paper.year} 年真题 · 第 {paper.current} 题</p>
+      <p>{label ?? (paper.year + ' 年真题 · 第 ' + paper.current + ' 题')}</p>
     </div>
     <button className="btn primary wide" onClick={resume}><Play size={17} />继续练习</button>
   </Modal>
@@ -111,8 +112,10 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector, picks }: 
   const count = testing ? items.filter(q => q.answer).length : items.length
   const isBook = 'book' in items[0]
   const english = isEnglish(items[0])
+  const math = isMath(items[0])
   function section(single: boolean, title?: string) {
-    const subset = items.filter(q => title && isPolitics(q) ? politicsTypes[q.politics] === title : title && isEnglish(q)
+    const subset = items.filter(q => title && isMath(q) ? mathTypes[q.mathType] === title :
+      title && isPolitics(q) ? politicsTypes[q.politics] === title : title && isEnglish(q)
       ? q.section.startsWith(title) || (title === '写作' && q.section.endsWith('作文'))
       : ('kind' in q ? q.kind !== 'essay' : !!q.answer) === single)
     if (!subset.length) return null
@@ -120,14 +123,14 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector, picks }: 
       <h3>{title ?? (single ? isBook ? '选择题' : '单项选择题' : '综合应用题')}</h3>
       <div className="numbers">
         {subset.map(q => {
-          const label = 'printed' in q ? q.printed : q.number
+          const label = isMath(q) ? q.printedNumber : 'printed' in q ? q.printed : q.number
           const n = q.number, flags = paper.flags.includes(n)
           const points = score(paper, q)
           const status = picks?.[n] ? 'tentative' : points == null ? (hasAnswer(paper, n) || needsGrade(paper, q) ? 'filled' : '') :
             points === q.points ? 'right' : points > 0 ? 'partial' : 'wrong'
           const state = { right: '正确', wrong: '错误', filled: testing ? '已答' : '待评', tentative: '待确认', partial: '部分得分', '': '未答' }[status]
           return <button key={n} className={status + (flags ? ' flagged' : '')}
-            aria-label={(isBook ? (single ? '选择题' : '综合题') : '') + '第 ' + label + ' 题，' + state + (flags ? '，已标记' : '')}
+            aria-label={(isMath(q) ? sourceLabel(q) : (isBook ? (single ? '选择题' : '综合题') : '') + '第 ' + label + ' 题') + '，' + state + (flags ? '，已标记' : '')}
             aria-current={n === paper.current ? 'step' : undefined} onClick={() => go(n)}>{label}</button>
         })}
       </div>
@@ -140,7 +143,8 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector, picks }: 
       <div>{testing ? '已选' : isPolitics(items[0]) && paperSelector ? '本年' : '已答'} <b>{answered}</b> / {count}</div>
     </div>
     <div className="progress-track"><div style={{ width: 100 * answered / count + '%' }} /></div>
-    {isPolitics(items[0]) ? Object.values(politicsTypes).map(label => section(false, label))
+    {math ? [...new Set(items.map(q => isMath(q) ? mathTypes[q.mathType] : ''))].map(name => section(false, name))
+      : isPolitics(items[0]) ? Object.values(politicsTypes).map(label => section(false, label))
       : english ? ['完形填空', '阅读理解', '新题型', '翻译', '写作'].map(label => section(false, label))
       : <>{section(true)}{section(false)}</>}
     <div className="legend">
@@ -171,32 +175,36 @@ export function ResultDialog({ paper, items, close, go, restart }: {
   const essayMax = essay.reduce((v, q) => v + q.points, 0)
   const english = isEnglish(items[0]) ? englishName(items[0].level, paper.year) : undefined
   const politics = isPolitics(items[0])
-  const subjective = english ? '翻译与写作' : politics ? '分析题' : '综合题'
-  const entire = !!english || items.length === (politics ? 38 : 47)
+  const math = isMath(items[0]) ? items[0] : undefined
+  const objective = math ? '客观题' : '选择题'
+  const subjective = math ? '纸笔题' : english ? '翻译与写作' : politics ? '分析题' : '综合题'
+  const entire = math ? !!paper.submitted || items.length === mathById.get(math.paper)!.questions.length : !!english || items.length === (politics ? 38 : 47)
   const rateBase = paper.submitted ? single.length : stats.correct + stats.wrong
   const blank = items.find(q => !hasAnswer(paper, q.number))
   const missed = items.filter(q => (score(paper, q) ?? q.points) < q.points)
   return <Modal title={paper.submitted ? '考试成绩' : '练习统计'} close={close} className="report">
     <div className="score-card">
-      <p>{paper.year} 年 · {politics ? (entire ? '政治真题' : '政治专项练习') : english ?? (entire ? '408 统考真题' : subjects[items[0].subject])}</p>
+      <p>{math ? math.title + ' · ' + (entire ? (math.year === 2027 ? '回忆版' : '参考计分') : mathTypes[math.mathType]) : <>{paper.year} 年 · {politics ? (entire ? '政治真题' : '政治专项练习') : english ?? (entire ? '408 统考真题' : subjects[items[0].subject])}</>}</p>
       <div>{stats.pending > 0 && '当前得分 '}<b>{stats.total}</b> / {objectiveMax + essayMax} 分</div>
       <p>{paper.submitted ? '考试用时 ' + formatTime(paper.elapsed) : '已答 ' + stats.answered + ' / ' + items.length + ' 题'}</p>
     </div>
     <div className="stats">
-      <div><strong>{stats.objective} <small>/ {objectiveMax}</small></strong>选择题得分</div>
+      <div><strong>{stats.objective} <small>/ {objectiveMax}</small></strong>{objective}得分</div>
       <div><strong>{stats.subjective} <small>/ {essayMax}</small></strong>{english ? '主观题自评' : subjective + '自评'}</div>
-      <div><strong>{rateBase ? Math.round(1000 * stats.correct / rateBase) / 10 + '%' : '—'}</strong>{paper.submitted ? '选择题正确率' : '已答选择题正确率'}</div>
+      <div><strong>{rateBase ? Math.round(1000 * stats.correct / rateBase) / 10 + '%' : '—'}</strong>{!paper.submitted && '已答'}{objective}正确率</div>
     </div>
     {paper.submitted && <section className="review-grades">
-      <p>选择题答对 {stats.correct} 题，答错 {stats.wrong} 题，未答 {single.length - stats.correct - stats.wrong} 题。</p>
+      <p>{objective}答对 {stats.correct} 题，答错 {stats.wrong} 题，未答 {single.length - stats.correct - stats.wrong} 题。</p>
       <h3>{subjective}自评 <small>已评 {essay.length - stats.pending} / {essay.length} 题</small></h3>
       <div>{essay.map(q => <button key={q.id} onClick={() => go(q.number)}>
-        第 {q.number} 题<span>{paper.grades[q.number] ?? '待评'} / {q.points} 分</span>
+        {isMath(q) ? mathTypes[q.mathType].slice(0, 2) + ' ' + q.printedNumber : '第 ' + q.number + ' 题'}<span>{paper.grades[q.number] ?? '待评'} / {q.points} 分</span>
       </button>)}</div>
     </section>}
     {!!missed.length && <section>
       <h3>错题与部分得分题</h3>
-      <div className="numbers">{missed.map(q => <button key={q.id} className="wrong" onClick={() => go(q.number)}>{q.number}</button>)}</div>
+      <div className={'numbers' + (math ? ' math-missed' : '')}>{missed.map(q => <button key={q.id} className="wrong" onClick={() => go(q.number)}>
+        {isMath(q) ? mathTypes[q.mathType].slice(0, 2) + ' ' + q.printedNumber : q.number}
+      </button>)}</div>
     </section>}
     {action && <p className="hint">还有 {stats.pending} 道题待自评，暂未计入总分。</p>}
     <div className="modal-actions">

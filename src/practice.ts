@@ -1,6 +1,7 @@
+import { mathById, mathKey, type MathFilter, type MathPaper } from './math.ts'
 import { englishById, englishId, type EnglishPaper } from './english.ts'
 import { politicsKey, politicsPapers, type PoliticsFilter } from './politics.ts'
-import { bookItems, type EnglishLevel, type EnglishQuestion, type Bank, type BookQuestion, type Exercise, type Question, type Unit } from './bank.ts'
+import { bookItems, type MathLevel, type EnglishLevel, type EnglishQuestion, type Bank, type BookQuestion, type Exercise, type Question, type Unit } from './bank.ts'
 
 export type Mode = 'practice' | 'exam'
 export type Attempt = {
@@ -17,9 +18,10 @@ export type Attempt = {
 export type Paper = Attempt & { year: number }
 export type EnglishAttempt = Paper & { level: EnglishLevel }
 export type PoliticsAttempt = Paper & { picks: Record<number, string> }
-export type Course = 'english' | 'cs' | 'politics'
+export type MathAttempt = Paper & { paper: string }
+export type Course = 'english' | 'cs' | 'politics' | 'math'
 export function courseOf(id: string): Course {
-  return id.startsWith('pol-') ? 'politics' : id.startsWith('en-') ? 'english' : 'cs'
+  return id.startsWith('math-') ? 'math' : id.startsWith('pol-') ? 'politics' : id.startsWith('en-') ? 'english' : 'cs'
 }
 export type Summary = ReturnType<typeof summarize>
 export type Store = {
@@ -28,6 +30,10 @@ export type Store = {
   english: Record<string, EnglishAttempt>
   englishActive?: string
   englishLevel?: EnglishLevel
+  math: Record<string, MathAttempt>
+  mathLevel?: MathLevel
+  mathActive?: string
+  mathFilter?: MathFilter
   politics: Record<string, PoliticsAttempt>
   politicsActive?: string
   politicsFilter?: PoliticsFilter
@@ -42,7 +48,7 @@ export type Store = {
   inBook?: boolean
   favorites: string[]
   mistakes: string[]
-  history: (Summary & { course?: 'politics', level?: EnglishLevel, year: number, mode: Mode, time: number, elapsed: number })[]
+  history: (Summary & { course?: 'politics' | 'math', paper?: string, level?: EnglishLevel, year: number, mode: Mode, time: number, elapsed: number })[]
   dark: boolean
   fontSize: number
   original: boolean
@@ -67,7 +73,7 @@ export function newPaper(year: number, mode: Mode, now: number): Paper {
 export function newStore(year: number): Store {
   const active = sessionKey(year, 'practice')
   return {
-    active, english: {}, politics: {}, units: {}, subject: -1, across: false, mockSubject: -1, mockAcross: false, sessions: { [active]: newPaper(year, 'practice', 0) },
+    active, english: {}, politics: {}, math: {}, units: {}, subject: -1, across: false, mockSubject: -1, mockAcross: false, sessions: { [active]: newPaper(year, 'practice', 0) },
     favorites: [], mistakes: [], history: [], dark: false, fontSize: 17, original: false
   }
 }
@@ -271,7 +277,59 @@ export function restartPolitics(s: Store, now: number) {
   return savePolitics({ ...s, history }, { ...newPaper(p.year, p.mode, now), picks: {} })
 }
 
+export function saveMath(s: Store, p: MathAttempt, graded: Exercise[] = []): Store {
+  return { ...s, math: { ...s.math, [mathKey(p.paper, p.mode)]: p },
+    mistakes: graded.length ? checkMistakes(s.mistakes, p, graded) : s.mistakes }
+}
+
+export function openMath(s: Store, exam: MathPaper, mode: Mode, now: number, n?: number, retry = false) {
+  const key = mathKey(exam.id, mode)
+  const prior = s.math[key] ?? { ...newPaper(exam.year, mode, now), paper: exam.id }
+  const p = { ...prior, current: n ?? prior.current }
+  if (retry && mode === 'practice') {
+    p.grades = { ...p.grades }
+    delete p.grades[p.current]
+    if (exam.questions[p.current - 1].answer) {
+      p.answers = { ...p.answers }
+      delete p.answers[p.current]
+    }
+  }
+  return saveMath({ ...s, course: 'math', inBook: false, mathLevel: exam.mathLevel, mathActive: key }, p)
+}
+
+export function submitMath(s: Store, p: MathAttempt, now: number) {
+  if (!isTesting(p)) return s
+  const submitted = Math.min(now, p.deadline!)
+  return saveMath(s, { ...p, updated: submitted, submitted, elapsed: duration - remaining(p, now) },
+    mathById.get(p.paper)!.questions)
+}
+
+export function answerMath(s: Store, value: string, now: number) {
+  const p = s.math[s.mathActive!]
+  const q = mathById.get(p.paper)!.questions[p.current - 1]
+  if (p.submitted) return s
+  if (isTesting(p) && now >= p.deadline!) return submitMath(s, p, now)
+  if (isTesting(p) && !q.answer) return s
+  if (q.answer && value && !(q.mathType === 'boolean' ? /^[YN]$/ : /^[A-D]$/).test(value)) return s
+  const answers = { ...p.answers }, grades = { ...p.grades }
+  delete grades[p.current]
+  if (value) answers[p.current] = value
+  else delete answers[p.current]
+  return saveMath(s, { ...p, answers, grades, updated: now }, [q])
+}
+
+export function restartMath(s: Store, now: number) {
+  const p = s.math[s.mathActive!]
+  const summary = summarize(p, mathById.get(p.paper)!.questions)
+  const entry = { ...summary, year: p.year, course: 'math' as const, paper: p.paper, mode: p.mode, time: now, elapsed: p.elapsed }
+  const history = summary.answered || p.submitted ? [entry, ...s.history] : s.history
+  return saveMath({ ...s, history }, { ...newPaper(p.year, p.mode, now), paper: p.paper })
+}
+
 export function finishExpired(store: Store, bank: Bank, now: number) {
+  for (const paper of Object.values(store.math)) {
+    if (isTesting(paper) && remaining(paper, now) === 0) store = submitMath(store, paper, now)
+  }
   for (const paper of Object.values(store.politics)) {
     if (isTesting(paper) && remaining(paper, now) === 0) store = submitPolitics(store, paper, now)
   }

@@ -6,6 +6,8 @@ import {
 import { Courses, CourseBar } from './Courses.tsx'
 import { EnglishStudy } from './EnglishStudy.tsx'
 import { EnglishLibrary } from './EnglishLibrary.tsx'
+import { mathById } from './math.ts'
+import { sourceLabel } from './bank.ts'
 import { englishById, englishId } from './english.ts'
 import { questionsFor, sequenceFor, type Bank, type Unit } from './bank.ts'
 import {
@@ -19,6 +21,7 @@ import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, SubjectFilt
 
 import { useStudy } from './useStudy.ts'
 import { SiteUpdate } from './SiteUpdate.tsx'
+const MathStudy = lazy(() => import('./MathStudy.tsx'))
 const PoliticsStudy = lazy(() => import('./PoliticsStudy.tsx'))
 const siteName = 'Albert_Li的计算机考研刷题库'
 
@@ -38,7 +41,9 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   const { course } = store
   const english = store.englishActive ? store.english[store.englishActive] : undefined
   const politics = store.politicsActive ? store.politics[store.politicsActive] : undefined
-  const locked = isTesting(paper) || !!(english && isTesting(english)) || !!(politics && isTesting(politics))
+  const math = store.mathActive ? store.math[store.mathActive] : undefined
+  const activeMath = math && mathById.get(math.paper)
+  const locked = !!(math && isTesting(math)) || isTesting(paper) || !!(english && isTesting(english)) || !!(politics && isTesting(politics))
   const activeEnglish = english && englishById.get(englishId(english.level, english.year))
   const subject = mode === 'practice' ? store.subject : -1
   const across = mode === 'practice' && store.across
@@ -58,11 +63,12 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   }, [store.dark])
   useEffect(() => {
     const title = page !== 'practice' || !course ? pages[page].label : course === 'cs' ?
-      year + ' 年 408 · 第 ' + current + ' 题' : course === 'politics' ?
+      year + ' 年 408 · 第 ' + current + ' 题' : course === 'math' ?
+        activeMath ? sourceLabel(activeMath.questions[math!.current - 1]) : '数学真题' : course === 'politics' ?
         politics ? politics.year + ' 年政治 · 第 ' + politics.current + ' 题' : '政治真题' : activeEnglish ?
         activeEnglish.title + ' · 第 ' + english!.current + ' 题' : '英语真题'
     document.title = title + ' - ' + siteName
-  }, [year, current, page, course, activeEnglish, english?.current, politics?.current, politics?.year])
+  }, [year, current, page, course, activeEnglish, english?.current, politics?.current, politics?.year, activeMath, math?.current])
   useEffect(() => {
     if ((paused || mode === 'exam') && !due) return
     let last = Date.now()
@@ -130,7 +136,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
   }
   function enter(p: Page) {
     if (locked) return
-    change({ course: undefined, englishActive: undefined, politicsActive: undefined })
+    change({ course: undefined, englishActive: undefined, politicsActive: undefined, mathActive: undefined })
     navigate(p)
   }
   function remove(name: 'mistakes' | 'favorites', id: string) {
@@ -248,9 +254,13 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
     {course && !locked && !focus && <CourseBar page={page} course={course} back={() => enter(page)}/>}
     {!course ? <Courses page={page} store={store} yearCount={Object.keys(bank).length}
       choose={course => {
-        change({ course, englishActive: undefined, politicsActive: undefined, ...(page === 'books' ? { bookTitle: undefined, activeUnit: undefined } : {}) })
+        change({ course, englishActive: undefined, politicsActive: undefined, mathActive: undefined, ...(page === 'books' ? { bookTitle: undefined, activeUnit: undefined } : {}) })
         window.scrollTo(0, 0)
       }}/> :
+      course === 'math' ? <Suspense fallback={<main className="container english-empty">正在加载数学真题…</main>}>
+        <MathStudy key={round} store={store} setStore={setStore} view={setViewer}
+          page={page} browse={() => navigate('practice')} remove={remove}/>
+      </Suspense> :
       course === 'politics' ? <Suspense fallback={<main className="container english-empty">正在加载政治真题…</main>}>
         <PoliticsStudy key={round} store={store} setStore={setStore} view={setViewer}
           page={page} browse={() => navigate('practice')} remove={remove}/>
@@ -323,7 +333,7 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       </main>}
     {overlay === 'menu' && <Modal title={siteName} close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
-    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={!course || course === 'politics' ? [] : course === 'english' ? activeEnglish?.questions ?? [] : page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : page === 'practice' ? bank[year] : []} store={store} close={close} settings={() => setOverlay('settings')}/>}
+    {overlay === 'me' && <Profile canUpdate={!warning && !locked} bank={bank} books={books} restore={recover} items={!course || course === 'politics' ? [] : course === 'math' ? activeMath?.questions ?? [] : course === 'english' ? activeEnglish?.questions ?? [] : page === 'books' ? books.find(u => u.id === store.activeUnit)?.questions ?? [] : page === 'practice' ? bank[year] : []} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
     {overlay === 'switch' && <Papers bank={bank} store={store} select={select} close={close}/>}
     {overlay === 'pause' && <PauseDialog paper={paper} resume={close}/>}

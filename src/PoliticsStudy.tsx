@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { usePaperClock } from './usePaperClock.ts'
 import { ArrowLeftRight, BookOpen, FilePenLine, LayoutGrid } from 'lucide-react'
 import type { PoliticsQuestion } from './bank.ts'
 import { filterPolitics, loadPolitics, politicsKey, politicsTypes } from './politics.ts'
@@ -49,7 +50,6 @@ type Dialog = 'pause' | 'sheet' | 'start' | 'submit' | 'results' | 'restart' | n
 
 function PoliticsSession({ store, setStore, view, p, list }: Props & { list: PoliticsQuestion[], p: PoliticsAttempt }) {
   const [dialog, setDialog] = useState<Dialog>(null)
-  const [now, setNow] = useState(Date.now)
   const [round, setRound] = useState(0)
   const close = () => setDialog(null)
   const active = store.politicsActive!
@@ -69,35 +69,16 @@ function PoliticsSession({ store, setStore, view, p, list }: Props & { list: Pol
   const stats = summarize(p, items)
   const years = [...new Set(sequence.map(item => item.year))]
   const paused = dialog != null && dialog !== 'sheet'
-  useEffect(() => {
-    if (p.submitted || (paused && !testing)) return
-    let last = Date.now()
-    function tick() {
-      const time = Date.now()
-      const delta = Math.max(0, Math.floor((time - last) / 1000))
-      last += delta * 1000
-      if (testing) {
-        setNow(time)
-        if (time >= p.deadline!) {
-          view(undefined)
-          setStore(s => submitPolitics(s, s.politics[active], time))
-          setDialog('results')
-        }
-      } else if (delta && !document.hidden) {
-        setStore(s => {
-          const paper = s.politics[active]
-          return savePolitics(s, { ...paper, elapsed: paper.elapsed + delta })
-        })
-      }
-    }
-    function visibility() { last = Date.now(); tick() }
-    const interval = setInterval(tick, 1000)
-    document.addEventListener('visibilitychange', visibility)
-    return () => {
-      clearInterval(interval)
-      document.removeEventListener('visibilitychange', visibility)
-    }
-  }, [active, p.deadline, p.submitted, testing, paused, setStore, view])
+  const now = usePaperClock(p, paused, delta => {
+    setStore(s => {
+      const paper = s.politics[active]
+      return savePolitics(s, { ...paper, elapsed: paper.elapsed + delta })
+    })
+  }, time => {
+    view(undefined)
+    setStore(s => submitPolitics(s, s.politics[active], time))
+    setDialog('results')
+  })
 
   function edit(patch: Partial<PoliticsAttempt>, graded = false) {
     const time = Date.now()
@@ -206,7 +187,6 @@ function PoliticsSession({ store, setStore, view, p, list }: Props & { list: Pol
         <button className="btn primary" onClick={() => {
           const time = Date.now()
           setStore(s => restartPolitics(s, time))
-          setNow(time)
           setRound(v => v + 1)
           close()
           window.scrollTo(0, 0)

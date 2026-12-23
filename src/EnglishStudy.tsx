@@ -1,4 +1,5 @@
-import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
+import { usePaperClock } from './usePaperClock.ts'
 import { ArrowLeftRight, BookOpen, FilePenLine, LayoutGrid } from 'lucide-react'
 import { EnglishDesk } from './EnglishDesk.tsx'
 import { englishById, englishId } from './english.ts'
@@ -31,7 +32,6 @@ export function EnglishStudy({ store, setStore, view }: Props) {
 
 function EnglishSession({ store, setStore, view, p }: Props & { p: EnglishAttempt }) {
   const [dialog, setDialog] = useState<Dialog>(null)
-  const [now, setNow] = useState(Date.now)
   const [round, setRound] = useState(0)
   const close = () => setDialog(null)
   const testing = isTesting(p)
@@ -44,38 +44,16 @@ function EnglishSession({ store, setStore, view, p }: Props & { p: EnglishAttemp
   const active = store.englishActive!
   const review = store.english[exam.id + '-exam']?.submitted
   const paused = dialog != null && dialog !== 'sheet'
-  useEffect(() => {
-    if (p.submitted || (paused && !testing)) return
-    let last = Date.now()
-    function tick() {
-      const time = Date.now()
-      const delta = Math.max(0, Math.floor((time - last) / 1000))
-      last += delta * 1000
-      if (testing) {
-        setNow(time)
-        if (time >= p.deadline!) {
-          view(undefined)
-          setStore(s => submitEnglish(s, s.english[active], time))
-          setDialog('results')
-        }
-      } else if (delta && !document.hidden) {
-        setStore(s => {
-          const paper = s.english[active]
-          return editEnglish(s, { ...paper, elapsed: paper.elapsed + delta })
-        })
-      }
-    }
-    function visibility() {
-      last = Date.now()
-      tick()
-    }
-    const clock = setInterval(tick, 1000)
-    document.addEventListener('visibilitychange', visibility)
-    return () => {
-      clearInterval(clock)
-      document.removeEventListener('visibilitychange', visibility)
-    }
-  }, [active, p.deadline, p.submitted, paused, testing, setStore, view])
+  const now = usePaperClock(p, paused, delta => {
+    setStore(s => {
+      const paper = s.english[active]
+      return editEnglish(s, { ...paper, elapsed: paper.elapsed + delta })
+    })
+  }, time => {
+    view(undefined)
+    setStore(s => submitEnglish(s, s.english[active], time))
+    setDialog('results')
+  })
 
   function edit(patch: Partial<EnglishAttempt>, graded = false) {
     const time = Date.now()
@@ -163,7 +141,6 @@ function EnglishSession({ store, setStore, view, p }: Props & { p: EnglishAttemp
           const time = Date.now()
           setStore(s => restartEnglish(s, time))
           setRound(v => v + 1)
-          setNow(time)
           close()
           window.scrollTo(0, 0)
         }}>确认重新开始</button></div>
