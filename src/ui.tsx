@@ -109,11 +109,13 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
   const count = testing ? items.filter(q => q.answer).length : items.length
   const isBook = 'book' in items[0]
   const english = isEnglish(items[0])
-  function section(single: boolean) {
-    const subset = items.filter(q => ('kind' in q ? q.kind !== 'essay' : !!q.answer) === single)
+  function section(single: boolean, title?: string) {
+    const subset = items.filter(q => title && isEnglish(q)
+      ? q.section.startsWith(title) || (title === '写作' && q.section.endsWith('作文'))
+      : ('kind' in q ? q.kind !== 'essay' : !!q.answer) === single)
     if (!subset.length) return null
-    return <section className="sheet-group">
-      <h3>{english ? single ? '客观题' : '翻译与写作' : single ? isBook ? '选择题' : '单项选择题' : '综合应用题'}</h3>
+    return <section className="sheet-group" key={title}>
+      <h3>{title ?? (single ? isBook ? '选择题' : '单项选择题' : '综合应用题')}</h3>
       <div className="numbers">
         {subset.map(q => {
           const label = 'printed' in q ? q.printed : q.number
@@ -136,8 +138,8 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
       <div>{testing ? '已选' : '已答'} <b>{answered}</b> / {count}</div>
     </div>
     <div className="progress-track"><div style={{ width: 100 * answered / count + '%' }} /></div>
-    {section(true)}
-    {section(false)}
+    {english ? ['完形填空', '阅读理解', '新题型', '翻译', '写作'].map(label => section(false, label))
+      : <>{section(true)}{section(false)}</>}
     <div className="legend">
       <span><i />未答</span>
       {!testing && <><span><i className="right" />正确</span><span><i className="wrong" />错误</span></>}

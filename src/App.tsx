@@ -19,7 +19,7 @@ import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, SubjectFilt
 
 import { useStudy } from './useStudy.ts'
 import { SiteUpdate } from './SiteUpdate.tsx'
-const siteName = 'Albert_Li的408刷题站'
+const siteName = 'Albert_Li的计算机考研刷题库'
 
 type Overlay = 'switch' | 'start' | 'settings' | 'me' | 'pause' | 'sheet' | 'submit' | 'results' | 'restart' | 'menu' | null
 

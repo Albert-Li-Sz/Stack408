@@ -38,40 +38,10 @@
 .english-sources svg { display: inline; vertical-align: text-top }
 .english-empty { text-align: center; color: var(--sub); padding: 68px 10px }
 .english-empty p { margin-bottom: 18px }
-.english-session .paper-bar { padding-bottom: 16px }
-.english-session .question { --pad: 24px }
-.english-session .question-top { height: 54px }
-.english-session .question-body { padding-block: 12px 16px }
-.english-session .question-bottom { min-height: 72px; padding-block: 12px }
-.english-session .choices, .english-session .draft { margin-top: 0 }
-.english-session .choices.compact:has(:nth-child(5)) { grid-template-columns: repeat(8,minmax(0,1fr)); gap: 6px }
-.english-session .choices.compact:has(:nth-child(7):last-child) { grid-template-columns: repeat(7,minmax(0,1fr)) }
-.english-session .choices.compact:has(:nth-child(2):last-child) { grid-template-columns: 1fr 1fr }
-.english-session .choices.compact:has(:nth-child(5)) .choice-mark { display: none }
-.english-session .analysis { margin-top: 14px; padding-top: 12px }
-.english-session .sheet-group { margin-top: 14px }
-.english-session .sheet-group h3 { margin-bottom: 9px }
-.english-reader { padding: 0 16px 14px; margin-bottom: 14px; overflow: hidden }
-.reader-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 11px 0 }
-.reader-tools select {
-  min-width: 0; border: 1px solid var(--border); color: var(--text); background-color: var(--surface);
-  font-size: 14px; border-radius: 8px; padding: 5px 8px; height: 34px; cursor: pointer;
-}
-.reader-tools > div { display: flex; gap: 4px }
-.reader-tools button { font-size: 13px; color: var(--sub); padding: 6px 11px; border-radius: 8px }
-.reader-tools button[aria-pressed=true] { color: var(--deep); background: var(--pale); font-weight: 600 }
-.english-page {
-  height: clamp(310px, calc(100dvh - 515px), 830px); overflow: auto; padding: 10px;
-  border: 1px solid var(--line); border-radius: 8px; scrollbar-color: var(--tint) var(--soft);
-}
-.english-page .scan > span { top: 6px; bottom: auto; right: 6px }
-.english-page .scan { display: block; margin-inline: auto; max-width: 810px }
 @media (max-width: 940px) {
   .course-card { gap: 15px; padding: 22px; min-height: 134px }
   .course-card strong { font-size: 19px }
   .course-icon { width: 52px; height: 52px; border-radius: 15px }
-  .english-session .paper-bar { padding-bottom: 10px }
-  .english-page { height: clamp(320px, calc(100dvh - 507px), 730px) }
 }
 @media (max-width: 720px) {
   .container.course-picker { max-width: 490px; padding-top: 32px }
@@ -82,24 +52,6 @@
   .course-icon svg { width: 25px }
   .course-bar { margin-top: 7px; font-size: 12px; gap: 10px }
   .course-bar + .container .paper-bar { padding-top: 6px }
-  .english-session .switch-paper > svg { display: block; margin-left: 4px }
-  .english-session .segmented button { padding: 0 10px; height: 29px; font-size: 13px }
-  .english-session .segmented span, .english-session .segmented svg { display: none }
-  .english-session .question { --pad: 14px }
-  .english-session .question-top { height: 47px; flex-wrap: nowrap }
-  .english-session .question-id { flex-basis: auto }
-  .english-session .question-top .actions { position: static; transform: none }
-  .english-session .choices.compact:has(:nth-child(5)) { gap: 4px }
-  .english-session .choices.compact:has(:nth-child(5)) .choice { padding-inline: 0 }
-  .english-session .choices.compact:has(:nth-child(5)) .letter { border: none; background: none; width: auto; color: inherit }
-  .english-session .question-body { padding-block: 10px 12px }
-  .english-session .choices.compact .choice { min-height: 45px; padding-block: 6px }
-  .english-reader { padding: 0 9px 9px; margin-bottom: 10px }
-  .reader-tools { padding: 7px 0 }
-  .reader-tools select { font-size: 13px; padding-inline: 4px; height: 32px }
-  .reader-tools button { padding: 6px 7px; font-size: 12px }
-  .english-page { height: clamp(172px, calc(100dvh - 465px), 700px); padding: 4px }
-  .english-page .scan > span { top: 0; right: 0; background: var(--surface); opacity: .75 }
 }
 @media (max-width: 570px) {
   .english-years { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-top: 15px }
@@ -108,16 +60,8 @@
   .english-years small { font-size: 12px }
   .english-sources { padding: 15px }
   .english-catalog .muted { font-size: 13px }
-  .english-session .question-bottom { min-height: auto; padding-block: 10px calc(10px + env(safe-area-inset-bottom)) }
-  .english-session .question-id { font-size: 15px; white-space: nowrap }
-  .english-session .question .tag { display: inline-flex }
-  .english-session .actions { margin-left: auto }
 }
 @media (max-width: 370px) {
   .course-card { gap: 10px; padding: 15px }
   .course-card small { font-size: 12px }
-  .english-session .question-top { gap: 4px }
-  .english-session .question .tag { font-size: 10px; padding: 3px 4px }
-  .english-session .actions button { width: 27px }
-  .english-session .points { font-size: 10px }
 }

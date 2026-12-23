@@ -36,9 +36,10 @@ export function EnglishCatalog({ store, setLevel, open }: {
       })}
     </div>
     <div className="english-sources panel">
-      <h3>试卷与参考答案</h3>
+      <h3>试卷、文字版与参考答案</h3>
       <p>试卷由 <a href={englishSource} target="_blank" rel="noreferrer">Fantasia1999 / kaoyanzhenti <ExternalLink size={13}/></a> 整理。
         2023–2026 年试卷来自 <a href="https://zhenti.burningvocabulary.com/" target="_blank" rel="noreferrer">zhenti.burningvocabulary.com</a>。</p>
+      <p>1998–2025 年文字版根据<a href={keySources[0][1]} target="_blank" rel="noreferrer">《结构化英语真题》</a>整理，2026 年直接提取自试卷。文字如有出入，请以原卷为准。</p>
       <p>客观题参考{keySources.map(([label, url]) => <a key={url} href={url} target="_blank" rel="noreferrer">《{label}》</a>)}，按本卷选项顺序判分。翻译和写作自行评分。</p>
     </div>
   </main>

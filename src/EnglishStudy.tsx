@@ -1,13 +1,12 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeftRight, BookOpen, FilePenLine, LayoutGrid } from 'lucide-react'
-import { type EnglishQuestion } from './bank.ts'
+import { EnglishDesk } from './EnglishDesk.tsx'
 import { englishById, englishId } from './english.ts'
 import { EnglishCatalog } from './EnglishLibrary.tsx'
 import {
   editEnglish, isTesting, openEnglish, restartEnglish, submitEnglish, summarize, toggle,
   type EnglishAttempt, type Store
 } from './practice.ts'
-import { QuestionPanel, Scan } from './QuestionPanel.tsx'
 import { AnswerSheet, Modal, PauseDialog, ResultDialog, TimerPanel, type Viewer } from './ui.tsx'
 
 type Props = {
@@ -17,37 +16,6 @@ type Props = {
 }
 
 type Dialog = 'pause' | 'results' | 'restart' | 'sheet' | 'start' | 'submit' | null
-
-// Keep the reader mounted when moving among questions about the same passage.
-function Passage({ q, items, go, view }: {
-  q: EnglishQuestion, items: EnglishQuestion[], go: (n: number) => void, view: Props['view']
-}) {
-  const [page, setPage] = useState(0)
-  const labels = q.section === '完形填空' ? ['原文', '选项'] :
-    q.section.startsWith('阅读理解') ? ['原文', '题目'] : undefined
-  const pages = [q.image, ...q.materials.map(m => m.src)]
-  const sections = items.filter((item, i) => item.section !== items[i - 1]?.section)
-  return <section className="english-reader panel">
-    <div className="reader-tools">
-      <select aria-label="跳转题型" value={q.section}
-        onChange={e => go(items.find(item => item.section === e.target.value)!.number)}>
-        {sections.map((item, i) => {
-          const end = (sections[i + 1]?.number ?? items.length + 1) - 1
-          return <option key={item.section} value={item.section}>
-            {item.section.replace('阅读理解 ', '')} · {item.number}{end !== item.number && '–' + end}
-          </option>
-        })}
-      </select>
-      <div>{pages.map((src, i) => <button key={src} aria-label={'第 ' + (q.page + i) + ' 页'}
-        aria-pressed={i === page} onClick={() => setPage(i)}>
-        {pages.length > 1 && labels ? labels[i] + ' · ' + (q.page + i) : '第 ' + (q.page + i) + ' 页'}
-      </button>)}</div>
-    </div>
-    {pages.map((src, i) => <div className="english-page" key={src} hidden={page !== i}>
-      <Scan src={src} title={q.section + ' · 原卷第 ' + (q.page + i) + ' 页'} view={view}/>
-    </div>)}
-  </section>
-}
 
 export function EnglishStudy({ store, setStore, view }: Props) {
   const active = store.englishActive && store.english[store.englishActive]
@@ -158,22 +126,19 @@ function EnglishSession({ store, setStore, view, p }: Props & { p: EnglishAttemp
         }}><FilePenLine size={16}/>{review ? '考后' : '考试'}<span>{review ? '回顾' : '模式'}</span></button>
       </div>
     </div>
-    <div className="compact-bar"><TimerPanel {...timer} mini/>
+    <div className="en-session-tools">
+      <TimerPanel {...timer} mini/>
       <button className="compact-sheet-btn" onClick={() => setDialog('sheet')}><LayoutGrid size={16}/>答题卡<span>{stats.answered} / {testing ? count : items.length}</span></button>
+      <button className="en-finish" onClick={finish}>{testing ? '交卷' : p.submitted ? '成绩' : '练习统计'}</button>
     </div>
-    <div className="layout">
-      <div className="paper-main">
-        <Passage key={q.section + round} q={q} items={items} go={go} view={view}/>
-        <QuestionPanel key={q.id + round} q={q} paper={p} index={n - 1} count={items.length} original
-          favorite={store.favorites.includes(q.id)}
-          star={() => setStore(s => ({ ...s, favorites: toggle(s.favorites, q.id) }))}
-          mark={() => edit({ flags: toggle(p.flags, n) })} answer={answer}
-          grade={points => edit({ grades: { ...p.grades, [n]: points } }, true)}
-          view={view} step={delta => go(n + delta)} finish={finish}/>
-      </div>
-      <aside><TimerPanel {...timer}/>{sheet}</aside>
-    </div>
-    {dialog === 'sheet' && <Modal title="答题卡" className="sheet-dialog" close={close}>{sheet}</Modal>}
+    <EnglishDesk key={round} items={items} p={p} original={store.original} go={go}
+      font={store.fontSize} resize={fontSize => setStore(s => ({ ...s, fontSize }))}
+      favorite={store.favorites.includes(q.id)}
+      star={() => setStore(s => ({ ...s, favorites: toggle(s.favorites, q.id) }))}
+      mark={() => edit({ flags: toggle(p.flags, n) })} answer={answer}
+      grade={points => edit({ grades: { ...p.grades, [n]: points } }, true)}
+      view={view} finish={finish}/>
+    {dialog === 'sheet' && <Modal title="答题卡" className="sheet-dialog english-sheet" close={close}>{sheet}</Modal>}
     {dialog === 'pause' && <PauseDialog resume={close} paper={p}/>}
     {dialog === 'results' && <ResultDialog paper={p} items={items} go={go} close={close} restart={() => setDialog('restart')}/>}
     {dialog === 'start' && <Modal title={'开始 ' + exam.title + ' 考试'} close={close} className="small-dialog">

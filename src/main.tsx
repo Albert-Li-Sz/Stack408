@@ -5,6 +5,7 @@ import { openLocalBooks } from './legacyBooks.ts'
 import './styles.css'
 import './study.css'
 import './courses.css'
+import './english.css'
 
 // Keep bookmarks and subsequent offline launches on the regular entry point.
 if (location.pathname.endsWith('/update.html')) history.replaceState(history.state, '', './')

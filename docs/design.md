@@ -7,6 +7,7 @@ React 和 TypeScript 负责界面与答题状态，Vite 生成相对路径的静
 | `src/main.tsx`、`src/bank.ts` | 并行加载真题和非真题索引，生成原卷题号、来源、分值与关联材料 |
 | `src/Courses.tsx`、`src/EnglishLibrary.tsx` | 分区学科选择、英语选卷、错题、收藏和练习记录 |
 | `src/english.ts`、`src/englishKeys.json`、`src/EnglishStudy.tsx` | 英语题型、原卷页码、参考答案、练习和考试 |
+| `src/EnglishDesk.tsx`、`src/EnglishPassage.tsx`、`src/englishReader.ts` | 英语分屏、原文定位、题型交互、草稿和字数统计 |
 | `src/practice.ts`、`src/App.tsx` | 练习与考试状态、筛选、计时、交卷、批阅、自评、错题与归档 |
 | `src/useStudy.ts`、`src/local.ts`、`src/Backup.tsx` | 校验旧记录、持久化、统计、导出与确认恢复 |
 | `public/wangdao/index.json`、`public/mock/index.json`、`src/catalog.ts`、`src/BookCatalog.tsx` | 按书名生成目录，从讲义小节或模拟卷套号直接进入练习 |
@@ -19,7 +20,7 @@ React 和 TypeScript 负责界面与答题状态，Vite 生成相对路径的静
 - `localStorage` 沿用 `study408.v1`，保存当前试卷、各年份练习和考试、章节进度、草稿、错题、收藏、归档及阅读设置。另存非密钥的个人服务商资料及模型选择。
 - 密钥默认在页面内存中，显式选择后可保存在当前标签页会话。密钥匹配配置版本和接口地址。浏览器每次调用前重新核对。
 - IndexedDB 使用 `Stack408` 保存每题讲解，`Stack408-Books` 仅用于读取或清理旧版离线讲义文件，学习记录独立保存。
-- Cache Storage 保存构建时登记的站点资源和所访问的题图。Service Worker 只处理本站作用域下的 GET 请求。站点资源、英语原卷、408 真题图片、讲义图片和模拟卷图片分别使用独立缓存键，模型请求不参与缓存。
+- Cache Storage 保存构建时登记的站点资源和所访问的题图。英语文字版 `english/reader.json` 随站点资源缓存，原卷图片可按套离线保存。Service Worker 只处理本站作用域下的 GET 请求。站点资源、英语原卷、408 真题图片、讲义图片和模拟卷图片分别使用独立缓存键，模型请求不参与缓存。
 
 ## 练习和考试
 

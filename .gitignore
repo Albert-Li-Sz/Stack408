@@ -22,6 +22,7 @@ public/mock/**
 !public/mock/202[567]-[1-8]/[1-9]*.webp
 public/english/**
 !public/english/index.json
+!public/english/reader.json
 !public/english/[12]-????/
 !public/english/[12]-????/[1-9]*.webp
 *.stack408
