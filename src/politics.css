@@ -1,0 +1,95 @@
+.course-card.politics:enabled { --accent: #b55235; --wash: #fff0e8 }
+:root[data-theme="dark"] .course-card.politics:enabled { --accent: #ffae89; --wash: #452e29 }
+.pol-catalog .paper-bar { justify-content: flex-start; align-items: baseline; gap: 16px; padding-bottom: 18px }
+.pol-filters { padding: 20px 24px }
+.pol-filter-title, .pol-match, .pol-years-title, .pol-scope, .pol-multi {
+  display: flex; align-items: center; gap: 10px; color: var(--sub);
+}
+.pol-filter-title svg { color: var(--deep) }
+.pol-catalog h2 { font-size: 17px; color: var(--ink) }
+.pol-filter-title button { margin-left: auto; color: var(--deep); font-size: 13px; min-height: 30px }
+.pol-filter-title button:disabled { color: var(--muted) }
+.pol-fields { display: grid; grid-template-columns: 1fr 1.7fr 1fr 2fr; margin: 14px 0 16px; gap: 12px }
+.pol-fields select, .pol-fields label {
+  display: flex; align-items: center; gap: 9px; padding: 0 12px; height: 42px;
+  min-width: 0; border: 1px solid var(--border); border-radius: 9px;
+  background-color: var(--surface); color: var(--text); text-overflow: ellipsis;
+}
+.pol-fields select { cursor: pointer }
+.pol-fields input { width: 100%; min-width: 0; background: none; border: none; outline: none; padding: 0 }
+.pol-fields label:focus-within { outline: 2px solid var(--brand) }
+.pol-fields svg { color: var(--muted) }
+.pol-match { justify-content: space-between; font-variant-numeric: tabular-nums }
+.pol-match .btn { min-height: 38px; font-size: 14px; padding: 0 18px }
+.pol-match .btn:disabled { opacity: .45 }
+.pol-years-title { margin-top: 24px; gap: 15px; font-size: 13px }
+.pol-catalog .english-years { margin-top: 13px }
+.pol-scope { margin: -8px 0 16px; font-size: 13px; justify-content: space-between; color: var(--deep) }
+.pol-scope span:first-child { overflow-wrap: anywhere }
+.pol-scope span:last-child { flex: none; color: var(--sub) }
+.pol-session .switch-paper > svg { display: block }
+.pol-question .choice { align-items: flex-start }
+.pol-question .choice-text, .pol-question .choice-mark { align-self: center }
+.pol-multi { font-size: 13px; margin-top: 20px }
+.pol-multi b { color: var(--deep); font-weight: 600 }
+.pol-multi + .choices { margin-top: 10px }
+.pol-question .multi-options .letter { border-radius: 8px }
+.pol-question .choice-mark small { font-size: 13px; white-space: nowrap }
+.sheet .tentative { border: 1px dashed var(--blue); color: var(--blue); background: var(--ice) }
+.pol-question .reveal:disabled { color: var(--muted); cursor: not-allowed }
+.pol-material p + p { margin-top: .28em }
+.pol-material.long p + p { margin-top: .85em }
+.pol-material.long b { display: block; font-weight: 650; color: var(--deep) }
+.pol-material, .pol-prompt { scroll-margin-top: 20px }
+.pol-credit { color: var(--sub); font-size: .9em; text-align: right }
+.pol-prompt { border-left: 3px solid var(--brand); background: var(--light); padding: 10px 14px; border-radius: 0 9px 9px 0 }
+.pol-jump { font-size: 13px; line-height: 1.6; gap: 5px; color: var(--deep); min-height: 32px }
+.pol-jump:first-child { float: right; margin-left: 10px }
+.pol-jump:last-child { margin-top: 10px }
+.pol-figure { display: flex; margin: 18px auto; position: relative; max-width: 100%; cursor: zoom-in }
+.pol-figure img { max-height: 420px; border-radius: 10px; object-fit: contain }
+.pol-figure svg { position: absolute; top: 8px; right: 8px; color: var(--deep); padding: 5px; width: 28px; height: 28px; background: var(--surface); border-radius: 7px }
+.pol-reference { display: grid; gap: 14px; margin-top: 12px }
+.pol-reference .note { margin: 0; white-space: pre-line }
+.pol-topic { color: var(--deep); font-size: 13px }
+.pol-links { font-size: 13px; color: var(--sub); line-height: 1.8 }
+.pol-links summary { cursor: pointer }
+.pol-links p, .pol-links a { display: block; margin-top: 6px }
+.pol-links svg { display: inline; vertical-align: middle }
+.pol-outline { font-size: var(--reading); line-height: 1.95; overflow-wrap: anywhere }
+.pol-outline p + p { margin-top: 12px }
+.pol-outline small { display: block; margin-top: 10px; font-size: 13px; color: var(--muted) }
+.pol-question .draft textarea { min-height: 180px }
+.pol-question .analysis { scroll-margin-top: 16px }
+@media (min-width: 510px) {
+  .pol-session .review-grades > div { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+}
+@media (max-width: 980px) {
+  .pol-fields { grid-template-columns: 1fr 1.7fr }
+}
+@media (max-width: 720px) {
+  .pol-session .switch-paper > svg { margin-left: 3px }
+  .pol-scope { margin: 4px 2px 9px }
+  .pol-catalog .paper-bar { gap: 10px; padding-bottom: 12px }
+  .pol-filter-title, .pol-years-title { gap: 8px }
+  .pol-catalog h2 { font-size: 15px }
+  .pol-fields { gap: 9px; margin: 10px 0 14px; grid-template-columns: minmax(95px, 1fr) minmax(0, 1.8fr) }
+  .pol-filters { padding: 12px 14px }
+  .pol-fields select, .pol-fields label { height: 40px; font-size: 13px; padding: 0 7px; gap: 4px }
+  .pol-fields input { font-size: 16px }
+  .pol-fields input::placeholder { font-size: 12px }
+  .pol-years-title { margin-top: 18px; justify-content: space-between; font-size: 12px }
+  .pol-question .verdict { gap: 8px 13px }
+  .pol-question .verdict b { font-size: 15px; margin-left: 2px }
+  .pol-session .compact-sheet-btn span { display: inline }
+}
+@media (max-width: 420px) {
+  .pol-question .self-score { display: grid; grid-template-columns: auto auto 1fr; gap: 10px }
+  .pol-question .self-score button { min-height: 34px }
+  .pol-question .question-bottom svg { display: none }
+  .pol-question .question-bottom .ask-button svg { display: block }
+  .pol-question .answer-actions { gap: 10px }
+  .pol-question .pager .btn { min-width: 68px; padding-inline: 10px }
+  .pol-question .points { display: inline }
+  .pol-question .question-id { font-size: 15px }
+}

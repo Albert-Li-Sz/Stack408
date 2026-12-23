@@ -31,6 +31,7 @@ export default defineConfig(({ mode }) => {
             'bank',
             'wangdao',
             'english',
+            'politics',
             'mock'
           ]
           for (const name of assets) cpSync(join('public', name), join(dir, name), { recursive: true })

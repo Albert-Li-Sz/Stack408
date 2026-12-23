@@ -61,7 +61,7 @@ export async function downloadPaper(paper: Exercise[], progress: (n: number) => 
   if (!await registration) throw Error()
   const files = new Set<string>()
   for (const q of paper) {
-    files.add(q.image)
+    if (q.image) files.add(q.image)
     if (q.solution) files.add(q.solution)
     for (const m of q.materials) files.add(m.src)
   }

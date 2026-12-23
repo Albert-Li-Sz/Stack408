@@ -1,7 +1,8 @@
 import { ArrowRight, BookOpenText, ChevronLeft, Cpu, Landmark, Sigma } from 'lucide-react'
 import { pages, type Page } from './Library.tsx'
 import { englishPapers } from './english.ts'
-import type { Course, Store } from './practice.ts'
+import { politicsYears } from './politics.ts'
+import { courseOf, type Course, type Store } from './practice.ts'
 
 const courses = [
   { id: 'english', label: '英语', icon: BookOpenText },
@@ -15,17 +16,19 @@ export function Courses({ page, store, choose, yearCount }: {
 }) {
   function details(id: Course) {
     const english = id === 'english'
+    if (id === 'politics' && page === 'practice') return '思想政治理论 · ' + politicsYears.length + ' 套'
+    if (id === 'politics' && page === 'history') return '政治真题的练习与考试'
     if (page === 'practice') return english ? '英语一、英语二 · ' + englishPapers.length + ' 套' : '408 统考真题 · ' + yearCount + ' 套'
     if (page === 'books') return '王道复习指导 · 王道模拟卷'
     if (page === 'history') return english ? '英语一、英语二的练习与考试' : '408 真题、复习指导与模拟卷'
-    const count = store[page].filter(key => key.startsWith('en-') === english).length
+    const count = store[page].filter(key => courseOf(key) === id).length
     return (page === 'favorites' ? '已收藏 ' : '待复习 ') + count + ' 题'
   }
   return <main className="container course-picker">
     <div className="course-heading"><span>{pages[page].label}</span><h1>选择学科</h1></div>
     <div className="course-grid">
       {courses.map(({ id, label, icon: Icon }) => {
-        const available = id === 'cs' || (id === 'english' && page !== 'books')
+        const available = id === 'cs' || ((id === 'english' || id === 'politics') && page !== 'books')
         return <button type="button" key={id} className={'panel course-card ' + id}
           disabled={!available} aria-label={label} aria-describedby={'about-' + id}
           onClick={() => available && choose(id)}>

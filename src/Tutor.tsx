@@ -223,7 +223,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
             disabled={!!waiting}
             onChange={(e) => setShare(e.target.checked)}
           />
-          附上我的综合题草稿
+          附上我的作答草稿
         </label>
       )}
       {!providers ? (

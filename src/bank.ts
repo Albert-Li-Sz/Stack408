@@ -50,7 +50,27 @@ export function isEnglish(q: Exercise): q is EnglishQuestion {
 export function englishName(level: EnglishLevel, year: number) {
   return year < 2010 ? '统考英语' : level === 1 ? '英语一' : '英语二'
 }
-export type Exercise = Question | BookQuestion
+export type PoliticsQuestion = Omit<Question, 'page' | 'image'> & {
+  politics: 'single' | 'multiple' | 'analysis'
+  discipline: string
+  topic: string
+  image?: string
+  detail?: {
+    knowledge: string
+    tags: string[]
+    links: { title: string, url: string }[]
+    verified: boolean
+    sourceNote?: string
+    figureNote?: string
+    explanation?: string
+    reference?: string
+    referenceNote?: string
+  }
+}
+export function isPolitics(q: Exercise): q is PoliticsQuestion {
+  return 'politics' in q
+}
+export type Exercise = Question | BookQuestion | PoliticsQuestion
 export type Unit = Omit<SourceUnit, 'questions'> & { mock?: number, questions: BookQuestion[] }
 
 // Older local indexes and personal imports store the short subject name.
@@ -196,6 +216,7 @@ export function bookPosition(q: BookQuestion) {
 
 export function sourceLabel(q: Exercise) {
   if (isEnglish(q)) return q.year + ' 年' + englishName(q.level, q.year) + ' · ' + q.section + ' · 第 ' + q.number + ' 题'
+  if (isPolitics(q)) return q.year + ' 年政治 · 第 ' + q.number + ' 题'
   if ('book' in q) return q.book + ' · ' + bookPosition(q)
   return q.year + ' 年第 ' + q.number + ' 题'
 }

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { englishById, englishId, englishQuestions } from './english.ts'
-import { isEnglish, subjects, type Bank, type Unit, type Exercise } from './bank.ts'
+import { isEnglish, isPolitics, subjects, type Bank, type Unit, type Exercise } from './bank.ts'
+import { politicsById, politicsKey, politicsPapers } from './politics.ts'
 import {
   finishExpired,
   isTesting,
@@ -35,8 +36,21 @@ const paper = attempt.extend({
 })
 const level = z.union([z.literal(1), z.literal(2)])
 const englishKey = z.string().regex(/^en-[12]-\d{4}-(exam|practice)$/)
+const politicsId = z.string().regex(/^pol-\d{4}-(exam|practice)$/)
+const multiple = z.string().min(1).regex(/^A?B?C?D?$/)
 const schema = z.object({
-  course: z.enum(['english', 'cs']).optional(),
+  course: z.enum(['english', 'cs', 'politics']).optional(),
+  politics: z.record(politicsId, paper.extend({
+    picks: z.record(z.string().regex(/^(?:1[7-9]|2\d|3[0-3])$/), multiple).default({})
+  })).default({}),
+  politicsActive: politicsId.optional(),
+  politicsFilter: z.object({
+    discipline: z.string().max(20).optional(),
+    topic: z.string().max(100).optional(),
+    kind: z.enum(['single', 'multiple', 'analysis']).optional(),
+    query: z.string().max(80).optional(),
+    across: z.boolean().optional()
+  }).optional(),
   englishLevel: level.optional(),
   englishActive: englishKey.optional(),
   english: z.record(englishKey, paper.extend({ level })).default({}),
@@ -60,6 +74,7 @@ const schema = z.object({
         mode: z.enum(['practice', 'exam']),
         year: counter,
         level: level.optional(),
+        course: z.literal('politics').optional(),
         time: counter,
         elapsed: counter,
         answered: counter,
@@ -82,6 +97,11 @@ function validate(p: Attempt, list: Exercise[]) {
     const q = list[+number - 1]
     if (!q) throw Error('题号超出范围')
     if (q.answer) {
+      if (isPolitics(q) && q.politics === 'multiple') {
+        multiple.parse(text)
+        if (p.mode === 'practice' && text.length < 2) throw Error('多选题至少选择两项')
+        continue
+      }
       const options = isEnglish(q) ? q.options! : 'ABCD'
       if (text.length !== 1 || !options.includes(text)) throw Error('作答格式错误')
     } else if (p.mode === 'exam') throw Error('作答格式错误')
@@ -127,6 +147,14 @@ export function statistics(store: Store, bank: Bank, books: Unit[]) {
 export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number): Store {
   const state = schema.parse(input)
   if (!Object.hasOwn(state.sessions, state.active)) throw Error('练习位置不存在')
+  if (state.politicsActive && !state.politics[state.politicsActive]) throw Error('政治练习位置不存在')
+  for (const [id, p] of Object.entries(state.politics)) {
+    if (!politicsPapers[p.year] || id !== politicsKey(p.year, p.mode)) throw Error('没有这份政治试卷')
+    validate(p, politicsPapers[p.year])
+    for (const n of Object.keys(p.picks)) {
+      if (p.mode !== 'practice' || p.answers[+n]) throw Error('多选题暂存状态无效')
+    }
+  }
   if (state.englishActive && !state.english[state.englishActive]) throw Error('英语练习位置不存在')
   for (const [id, p] of Object.entries(state.english)) {
     const exam = englishById.get(englishId(p.level, p.year))
@@ -137,7 +165,7 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
     if (!bank[p.year] || id !== sessionKey(p.year, p.mode)) throw Error('没有这份试卷')
     validate(p, bank[p.year])
   }
-  for (const p of [...Object.values(state.sessions), ...Object.values(state.english)]) {
+  for (const p of [...Object.values(state.sessions), ...Object.values(state.english), ...Object.values(state.politics)]) {
     if (
       p.mode === 'exam'
         ? !p.deadline || (p.submitted != null && (!p.submitted || p.submitted > p.deadline))
@@ -156,7 +184,7 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
   }
   const ids = new Set([...Object.values(bank).flat(), ...books.flatMap((b) => b.questions)].map((q) => q.id))
   for (const id of [...state.favorites, ...state.mistakes]) {
-    if (ids.has(id) || englishQuestions.has(id)) continue
+    if (ids.has(id) || englishQuestions.has(id) || politicsById.has(id)) continue
     if (!hasLectures && /^wd27-[0-3]-\d+\.\d+-[qe]\d+$/.test(id)) continue
     if (!hasMocks && /^mock-202[567]-[1-8]-(?:[1-9]|[1-3]\d|4[0-7])$/.test(id)) continue
     throw Error('题目不存在')
@@ -170,12 +198,14 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
   const current = next.sessions[next.active]
   const exam = isTesting(current) ? current : Object.values(next.sessions).find(isTesting)
   const pending = Object.entries(next.english).filter(([, p]) => isTesting(p))
-  if (pending.length + Number(!!exam) > 1) throw Error('不能同时进行多场考试')
+  const politics = Object.entries(next.politics).filter(([, p]) => isTesting(p))
+  if (pending.length + politics.length + Object.values(next.sessions).filter(isTesting).length > 1) throw Error('不能同时进行多场考试')
+  if (politics.length) return { ...next, politicsActive: politics[0][0], course: 'politics', inBook: false }
   if (pending.length) return { ...next, englishActive: pending[0][0], course: 'english', inBook: false }
   if (exam) return { ...next, course: 'cs', active: sessionKey(exam.year, exam.mode), inBook: false }
   if (current.mode === 'practice' && next.subject !== bank[current.year][current.current - 1].subject)
     next.subject = -1
-  if (next.course === 'english') next.inBook = false
+  if (next.course === 'english' || next.course === 'politics') next.inBook = false
   return next
 }
 

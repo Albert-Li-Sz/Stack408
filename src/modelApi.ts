@@ -11,11 +11,11 @@ function contentFor(part: Part, format: 'responses' | 'anthropic') {
       : { type: 'input_image', image_url: part.image_url.url }
   }
   if (part.type === 'text') return part
-  const prefix = 'data:image/webp;base64,'
-  if (!part.image_url.url.startsWith(prefix)) throw Error('题图格式无效。')
+  const prefix = part.image_url.url.match(/^data:(image\/(?:webp|png));base64,/)
+  if (!prefix) throw Error('题图格式无效。')
   return {
     type: 'image',
-    source: { type: 'base64', media_type: 'image/webp', data: part.image_url.url.slice(prefix.length) }
+    source: { type: 'base64', media_type: prefix[1], data: part.image_url.url.slice(prefix[0].length) }
   }
 }
 

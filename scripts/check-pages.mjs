@@ -11,7 +11,7 @@ for (const item of files) {
   assert.ok(item.isFile(), 'Unexpected link: ' + path)
   assert.match(
     path,
-    /^(?:assets\/[\w.-]+\.(?:js|css|ttf|woff2?)|english\/(?:(?:index|reader)\.json|[12]-\d{4}\/(?:[1-9]|1[0-4])\.webp)|mock\/(?:index\.json|202[567]-[1-8]\/(?:[1-9]|[1-3]\d|4[0-7])(?:-answer)?\.webp)|wangdao\/(?:index\.json|[0-3]-\d+\.\d+\/[qe]\d+(?:-answer)?\.webp)|bank\/(?:LICENSE\.txt|index\.json|\d{4}\/(?:s?\d+|shared)\.webp)|(?:logo|mountains|avatar)\.svg|(?:apple-touch-icon|icon-192|icon-512|maskable)\.png|manifest\.webmanifest|(?:index|update)\.html|sw\.js)$/
+    /^(?:assets\/[\w.-]+\.(?:js|css|ttf|woff2?)|politics\/(?:questions\.json|\d{4}-q\d{1,2}-original\.png)|english\/(?:(?:index|reader)\.json|[12]-\d{4}\/(?:[1-9]|1[0-4])\.webp)|mock\/(?:index\.json|202[567]-[1-8]\/(?:[1-9]|[1-3]\d|4[0-7])(?:-answer)?\.webp)|wangdao\/(?:index\.json|[0-3]-\d+\.\d+\/[qe]\d+(?:-answer)?\.webp)|bank\/(?:LICENSE\.txt|index\.json|\d{4}\/(?:s?\d+|shared)\.webp)|(?:logo|mountains|avatar)\.svg|(?:apple-touch-icon|icon-192|icon-512|maskable)\.png|manifest\.webmanifest|(?:index|update)\.html|sw\.js)$/
   )
   paths.add(path)
 }
@@ -63,6 +63,13 @@ for (const { edition, paper, key, points, pages } of mocks) {
 assert.equal(mockFiles.size, 1 + 2 * 1128)
 assert.deepEqual(new Set([...paths].filter(path => path.startsWith('mock/'))), mockFiles)
 assert.ok(worker.includes('"mock/index.json"'), 'Mock index must work offline')
+const politics = JSON.parse(readFileSync(root + 'politics/questions.json', 'utf8')).details
+assert.equal(Object.keys(politics).length, 760)
+const politicalFiles = new Set(['politics/questions.json'])
+for (const q of Object.values(politics)) if (q.image) politicalFiles.add(q.image.slice(2))
+assert.equal(politicalFiles.size, 4)
+assert.deepEqual(new Set([...paths].filter(path => path.startsWith('politics/'))), politicalFiles)
+for (const file of politicalFiles) assert.ok(worker.includes(JSON.stringify(file)), 'Missing cached file ' + file)
 const english = JSON.parse(readFileSync(root + 'english/index.json', 'utf8')).papers
 assert.equal(english.length, 46)
 const englishFiles = new Set(['english/index.json', 'english/reader.json'])
@@ -73,4 +80,4 @@ assert.equal(englishFiles.size, 637)
 assert.deepEqual(new Set([...paths].filter(path => path.startsWith('english/'))), englishFiles)
 assert.ok(worker.includes('"english/index.json"') && worker.includes('"english/reader.json"'))
 assert.doesNotMatch(worker, /\.stack408|"(?:bank|wangdao|mock|english)\/[^"]+\.webp"/)
-console.log('Verified static Pages build, ' + paths.size + ' public files, 2252 English, 846 CS exam, 2092 lecture and 1128 mock questions')
+console.log('Verified static Pages build, ' + paths.size + ' public files, 760 politics, 2252 English, 846 CS exam, 2092 lecture and 1128 mock questions')

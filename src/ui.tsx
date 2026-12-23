@@ -3,7 +3,8 @@ import {
   X, ZoomIn, ZoomOut, RotateCcw, Pause, Timer, LayoutGrid, ChevronDown, ListFilter,
   ClipboardCheck, ChartNoAxesColumn, Check, Play,
 } from 'lucide-react'
-import { englishName, isEnglish, subjects, type Exercise, type Question } from './bank.ts'
+import { englishName, isEnglish, isPolitics, subjects, type Exercise } from './bank.ts'
+import { politicsTypes } from './politics.ts'
 import { formatTime, hasAnswer, isTesting, needsGrade, remaining, score, summarize, type Attempt, type Paper } from './practice.ts'
 
 export function Modal({ title, children, close, className = '' }: {
@@ -100,8 +101,9 @@ export function SubjectFilter({ value, change }: { value: number, change: (subje
   </label>
 }
 
-export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
+export function AnswerSheet({ paper, items, go, finish, paperSelector, picks }: {
   paperSelector?: ReactNode
+  picks?: Record<number, string>
   paper: Attempt, items: Exercise[], go: (n: number) => void, finish: () => void
 }) {
   const { answered, pending } = summarize(paper, items)
@@ -110,7 +112,7 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
   const isBook = 'book' in items[0]
   const english = isEnglish(items[0])
   function section(single: boolean, title?: string) {
-    const subset = items.filter(q => title && isEnglish(q)
+    const subset = items.filter(q => title && isPolitics(q) ? politicsTypes[q.politics] === title : title && isEnglish(q)
       ? q.section.startsWith(title) || (title === '写作' && q.section.endsWith('作文'))
       : ('kind' in q ? q.kind !== 'essay' : !!q.answer) === single)
     if (!subset.length) return null
@@ -121,9 +123,9 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
           const label = 'printed' in q ? q.printed : q.number
           const n = q.number, flags = paper.flags.includes(n)
           const points = score(paper, q)
-          const status = points == null ? (hasAnswer(paper, n) || needsGrade(paper, q) ? 'filled' : '') :
+          const status = picks?.[n] ? 'tentative' : points == null ? (hasAnswer(paper, n) || needsGrade(paper, q) ? 'filled' : '') :
             points === q.points ? 'right' : points > 0 ? 'partial' : 'wrong'
-          const state = { right: '正确', wrong: '错误', filled: testing ? '已答' : '待评', partial: '部分得分', '': '未答' }[status]
+          const state = { right: '正确', wrong: '错误', filled: testing ? '已答' : '待评', tentative: '待确认', partial: '部分得分', '': '未答' }[status]
           return <button key={n} className={status + (flags ? ' flagged' : '')}
             aria-label={(isBook ? (single ? '选择题' : '综合题') : '') + '第 ' + label + ' 题，' + state + (flags ? '，已标记' : '')}
             aria-current={n === paper.current ? 'step' : undefined} onClick={() => go(n)}>{label}</button>
@@ -135,13 +137,15 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
     <div className="sheet-top">
       <h2><LayoutGrid size={19} strokeWidth={2.2} />答题卡</h2>
       {paperSelector}
-      <div>{testing ? '已选' : '已答'} <b>{answered}</b> / {count}</div>
+      <div>{testing ? '已选' : isPolitics(items[0]) && paperSelector ? '本年' : '已答'} <b>{answered}</b> / {count}</div>
     </div>
     <div className="progress-track"><div style={{ width: 100 * answered / count + '%' }} /></div>
-    {english ? ['完形填空', '阅读理解', '新题型', '翻译', '写作'].map(label => section(false, label))
+    {isPolitics(items[0]) ? Object.values(politicsTypes).map(label => section(false, label))
+      : english ? ['完形填空', '阅读理解', '新题型', '翻译', '写作'].map(label => section(false, label))
       : <>{section(true)}{section(false)}</>}
     <div className="legend">
       <span><i />未答</span>
+      {picks && items.some(q => picks[q.number]) && <span><i className="tentative" />待确认</span>}
       {!testing && <><span><i className="right" />正确</span><span><i className="wrong" />错误</span></>}
       {(testing || pending > 0)
         && <span><i className="filled" />{testing ? '已答' : '待评'}</span>}
@@ -157,7 +161,7 @@ export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
 }
 
 export function ResultDialog({ paper, items, close, go, restart }: {
-  paper: Paper, items: Question[], go: (n: number) => void, close: () => void, restart: () => void
+  paper: Paper, items: Exercise[], go: (n: number) => void, close: () => void, restart: () => void
 }) {
   const stats = summarize(paper, items)
   const action = items.find(q => needsGrade(paper, q))
@@ -166,20 +170,21 @@ export function ResultDialog({ paper, items, close, go, restart }: {
   const objectiveMax = single.reduce((v, q) => v + q.points, 0)
   const essayMax = essay.reduce((v, q) => v + q.points, 0)
   const english = isEnglish(items[0]) ? englishName(items[0].level, paper.year) : undefined
-  const subjective = english ? '翻译与写作' : '综合题'
-  const entire = !!english || items.length === 47
+  const politics = isPolitics(items[0])
+  const subjective = english ? '翻译与写作' : politics ? '分析题' : '综合题'
+  const entire = !!english || items.length === (politics ? 38 : 47)
   const rateBase = paper.submitted ? single.length : stats.correct + stats.wrong
   const blank = items.find(q => !hasAnswer(paper, q.number))
   const missed = items.filter(q => (score(paper, q) ?? q.points) < q.points)
   return <Modal title={paper.submitted ? '考试成绩' : '练习统计'} close={close} className="report">
     <div className="score-card">
-      <p>{paper.year} 年 · {english ?? (entire ? '408 统考真题' : subjects[items[0].subject])}</p>
+      <p>{paper.year} 年 · {politics ? (entire ? '政治真题' : '政治专项练习') : english ?? (entire ? '408 统考真题' : subjects[items[0].subject])}</p>
       <div>{stats.pending > 0 && '当前得分 '}<b>{stats.total}</b> / {objectiveMax + essayMax} 分</div>
       <p>{paper.submitted ? '考试用时 ' + formatTime(paper.elapsed) : '已答 ' + stats.answered + ' / ' + items.length + ' 题'}</p>
     </div>
     <div className="stats">
       <div><strong>{stats.objective} <small>/ {objectiveMax}</small></strong>选择题得分</div>
-      <div><strong>{stats.subjective} <small>/ {essayMax}</small></strong>{english ? '主观题自评' : '综合题自评'}</div>
+      <div><strong>{stats.subjective} <small>/ {essayMax}</small></strong>{english ? '主观题自评' : subjective + '自评'}</div>
       <div><strong>{rateBase ? Math.round(1000 * stats.correct / rateBase) / 10 + '%' : '—'}</strong>{paper.submitted ? '选择题正确率' : '已答选择题正确率'}</div>
     </div>
     {paper.submitted && <section className="review-grades">
