@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
-  X, ZoomIn, ZoomOut, RotateCcw, Pause, Timer, LayoutGrid,
+  X, ZoomIn, ZoomOut, RotateCcw, Pause, Timer, LayoutGrid, ChevronDown, ListFilter,
   ClipboardCheck, ChartNoAxesColumn, Check, Play,
 } from 'lucide-react'
 import { subjects, type Exercise, type Question } from './bank.ts'
@@ -90,8 +90,18 @@ export function PauseDialog({ paper, resume }: { paper: Paper, resume: () => voi
   </Modal>
 }
 
-export function AnswerSheet({ paper, items, go, finish, yearSelector }: {
-  yearSelector?: ReactNode
+export function SubjectFilter({ value, change }: { value: number, change: (subject: number) => void }) {
+  return <label className="subject-filter">
+    <ListFilter size={16}/><span>{subjects[value] ?? '全部科目'}</span><ChevronDown size={14}/>
+    <select value={value} aria-label="按科目练习" onChange={e => change(Number(e.target.value))}>
+      <option value={-1}>全部科目</option>
+      {subjects.map((s, i) => <option key={i} value={i}>{s}</option>)}
+    </select>
+  </label>
+}
+
+export function AnswerSheet({ paper, items, go, finish, paperSelector }: {
+  paperSelector?: ReactNode
   paper: Attempt, items: Exercise[], go: (n: number) => void, finish: () => void
 }) {
   const { answered, pending } = summarize(paper, items)
@@ -121,7 +131,7 @@ export function AnswerSheet({ paper, items, go, finish, yearSelector }: {
   return <div className="sheet panel">
     <div className="sheet-top">
       <h2><LayoutGrid size={19} strokeWidth={2.2} />答题卡</h2>
-      {yearSelector}
+      {paperSelector}
       <div>{testing ? '已选' : '已答'} <b>{answered}</b> / {count}</div>
     </div>
     <div className="progress-track"><div style={{ width: 100 * answered / count + '%' }} /></div>

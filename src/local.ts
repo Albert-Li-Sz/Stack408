@@ -36,6 +36,8 @@ const schema = z.object({
   active: z.string().max(18),
   subject: z.number().int().min(-1).max(3).default(-1),
   across: z.boolean().default(false),
+  mockSubject: z.number().int().min(-1).max(3).default(-1),
+  mockAcross: z.boolean().default(false),
   sessions: z.record(z.string().regex(/^\d{4}-(exam|practice)$/), paper),
   units: z
     .record(unitId, attempt.extend({ mode: z.literal('practice') }))
@@ -138,6 +140,11 @@ export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number
     if (!hasLectures && /^wd27-[0-3]-\d+\.\d+-[qe]\d+$/.test(id)) continue
     if (!hasMocks && /^mock-202[567]-[1-8]-(?:[1-9]|[1-3]\d|4[0-7])$/.test(id)) continue
     throw Error('题目不存在')
+  }
+  const activeUnit = state.activeUnit && units.get(state.activeUnit)
+  if (activeUnit && activeUnit.mock && state.mockSubject >= 0) {
+    const n = state.units[activeUnit.id]?.current
+    if (!n || activeUnit.questions[n - 1].subject !== state.mockSubject) state.mockSubject = -1
   }
   const next = finishExpired(state, bank, now)
   const current = next.sessions[next.active]

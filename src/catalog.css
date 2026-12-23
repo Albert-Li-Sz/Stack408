@@ -17,6 +17,24 @@
 .mock-grid .book-card[data-edition="2026"] { --cover: #5360a2 }
 .mock-grid .book-card[data-edition="2025"] { --cover: #9d5b3e }
 .mock-list .unit-code { white-space: nowrap }
+.mock-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.chapter-list .mock-heading h2 { padding: 0; border: none }
+.mock-heading .subject-filter, .lecture .subject-filter { margin: 0 }
+.mock-all { color: var(--deep); background: var(--light) }
+.mock-all:hover { box-shadow: inset 0 0 0 1px var(--brand) }
+.mock-all b { font-weight: 600 }
+.mock-all .mock-scope { margin-left: 4px; color: var(--deep) }
+@media (max-width: 570px) {
+  .mock-heading .subject-filter { padding-inline: 8px; font-size: 12px }
+  .mock-all { font-size: 14px; gap: 6px; padding-inline: 10px }
+  .mock-all .mock-scope { display: none }
+  .mock-all span { font-size: 12px }
+  .lecture .compact-unit { margin-right: 0; gap: 3px }
+}
+@media (max-width: 365px) {
+  .lecture .compact-unit { font-size: 12px }
+  .lecture .compact-sheet-btn { gap: 3px; font-size: 13px }
+}
 @media (min-width: 1080px) {
   .mock-grid { grid-template-columns: repeat(3, minmax(0,1fr)) }
   .mock-grid .book-card { gap: 16px; padding: 20px }

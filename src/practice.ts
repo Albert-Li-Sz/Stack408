@@ -1,4 +1,4 @@
-import type { Bank, Exercise, Question } from './bank.ts'
+import { bookItems, type Bank, type BookQuestion, type Exercise, type Question, type Unit } from './bank.ts'
 
 export type Mode = 'practice' | 'exam'
 export type Attempt = {
@@ -18,6 +18,8 @@ export type Store = {
   active: string
   subject: number
   across: boolean
+  mockSubject: number
+  mockAcross: boolean
   sessions: Record<string, Paper>
   units: Record<string, Attempt>
   bookTitle?: string
@@ -50,9 +52,36 @@ export function newPaper(year: number, mode: Mode, now: number): Paper {
 export function newStore(year: number): Store {
   const active = sessionKey(year, 'practice')
   return {
-    active, units: {}, subject: -1, across: false, sessions: { [active]: newPaper(year, 'practice', 0) },
+    active, units: {}, subject: -1, across: false, mockSubject: -1, mockAcross: false, sessions: { [active]: newPaper(year, 'practice', 0) },
     favorites: [], mistakes: [], history: [], dark: false, fontSize: 17, original: false
   }
+}
+
+// Filtered practice and whole papers share the same original question numbers.
+export function chooseBook(s: Store, unit: Unit, n?: number, retry = false): Store {
+  const prior = s.units[unit.id] ?? newAttempt()
+  const requested = n == null ? undefined : unit.questions[n - 1]
+  const mockSubject = unit.mock && requested && s.mockSubject >= 0 ? requested.subject : s.mockSubject
+  const items = bookItems(unit, mockSubject)
+  const current = n ?? (items.some(q => q.number === prior.current) ? prior.current :
+    (items.find(q => !hasAnswer(prior, q.number)) ?? items[0]).number)
+  const p = { ...prior, current }
+  if (retry && requested?.answer) {
+    p.answers = { ...p.answers }
+    delete p.answers[requested.number]
+  }
+  return { ...s, mockSubject, bookTitle: unit.book, activeUnit: unit.id, units: { ...s.units, [unit.id]: p } }
+}
+
+export function resetBookItems(paper: Attempt, items: BookQuestion[]): Attempt {
+  const selected = new Set(items.map(q => q.number))
+  const answers = { ...paper.answers }
+  const grades = { ...paper.grades }
+  for (const n of selected) {
+    delete answers[n]
+    delete grades[n]
+  }
+  return { ...paper, current: items[0].number, answers, grades, flags: paper.flags.filter(n => !selected.has(n)) }
 }
 
 export function formatTime(seconds: number) {

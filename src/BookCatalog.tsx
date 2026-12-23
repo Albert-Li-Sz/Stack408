@@ -1,7 +1,8 @@
 import {
-  ArrowLeft, Check, ChevronRight, Cpu, Files, Monitor, Network, Workflow
+  ArrowLeft, Check, ChevronRight, Cpu, Files, ListOrdered, Monitor, Network, Workflow
 } from 'lucide-react'
-import type { Unit } from './bank.ts'
+import { subjects, type Unit } from './bank.ts'
+import { SubjectFilter } from './ui.tsx'
 import type { Store } from './practice.ts'
 import { catalog } from './catalog.ts'
 import './catalog.css'
@@ -13,9 +14,11 @@ type CatalogProps = {
   store: Store
   browse: (title?: string) => void
   open: (id: string) => void
+  filter: (subject: number) => void
+  practiceAll: (title: string) => void
 }
 
-export function BookCatalog({ books, store, browse, open }: CatalogProps) {
+export function BookCatalog({ books, store, browse, open, filter, practiceAll }: CatalogProps) {
   if (!books.length) return <main className="container">
     <section className="empty panel catalog-error" role="alert">
       <h2>暂时无法加载王道题库</h2>
@@ -23,7 +26,7 @@ export function BookCatalog({ books, store, browse, open }: CatalogProps) {
       <button className="btn primary" onClick={() => location.reload()}>重新加载</button>
     </section>
   </main>
-  const titles = catalog(books, store.units)
+  const titles = catalog(books, store.units, store.bookTitle ? store.mockSubject : -1)
   const current = store.bookTitle && titles.get(store.bookTitle)
 
   return <main className="container catalog">
@@ -65,7 +68,19 @@ export function BookCatalog({ books, store, browse, open }: CatalogProps) {
     })}
     {current && <div className="chapter-list">
       {[...current.chapters].map(([chapter, sections]) => <section className="panel" key={chapter}>
-        <h2>{chapter}</h2>
+        {current.mock ? <>
+          <div className="mock-heading">
+            <h2>{chapter}</h2>
+            <SubjectFilter value={store.mockSubject} change={filter}/>
+          </div>
+          <button className="all-papers mock-all" onClick={() => practiceAll(current.title)}>
+            <ListOrdered size={18}/>
+            <b>连刷 {current.sections} 套</b>
+            <span className="mock-scope">{subjects[store.mockSubject] ?? '全部科目'}</span>
+            <span>已答 {current.done} / {current.count} 题</span>
+            <ChevronRight size={16}/>
+          </button>
+        </> : <h2>{chapter}</h2>}
         <div className={'unit-list' + (current.mock ? ' mock-list' : '')}>
           {sections.map(row => <button key={row.id} onClick={() => open(row.id)}>
             <span className="unit-code">{row.code}</span>

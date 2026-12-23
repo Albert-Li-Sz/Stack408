@@ -162,6 +162,20 @@ export function prepareBank(raw: Record<string, SourceQuestion[]>): Bank {
   return bank
 }
 
+export function bookItems(unit: Unit, subject: number) {
+  return unit.mock && subject >= 0 ? unit.questions.filter(q => q.subject === subject) : unit.questions
+}
+
+export function bookSequence(books: Unit[], unit: Unit, subject: number, across: boolean) {
+  if (!unit.mock || !across) return bookItems(unit, subject)
+  return books.filter(other => other.book === unit.book).flatMap(other => bookItems(other, subject))
+}
+
+export function mockBreakdown(items: BookQuestion[]) {
+  const count = items.filter(q => q.answer).length
+  return count + ' 道单选 · ' + (items.length - count) + ' 道综合'
+}
+
 export function bookPosition(q: BookQuestion) {
   if (q.mock) return '第 ' + q.mock + ' 套第 ' + q.printed + ' 题'
   const kind = q.kind === 'essay' ? '综合题' : '选择题'

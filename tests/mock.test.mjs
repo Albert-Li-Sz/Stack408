@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { prepareBank, prepareBooks, prepareMockPapers, sourceLabel } from '../src/bank.ts'
+import { bookItems, bookSequence, prepareBank, prepareBooks, prepareMockPapers, sourceLabel } from '../src/bank.ts'
 import { catalog } from '../src/catalog.ts'
-import { checkMistakes, newStore, newAttempt, summarize } from '../src/practice.ts'
+import { checkMistakes, chooseBook, newStore, newAttempt, resetBookItems, summarize } from '../src/practice.ts'
 import { exportStudy, importStudy, statistics } from '../src/local.ts'
 import { messages } from '../src/ai.ts'
 
@@ -98,4 +98,59 @@ test('personal AI uses the right mock edition and keeps answers out of hint requ
   const essay = mocks[3].questions[46]
   const result = await ask(essay, 'rubric')
   assert.deepEqual(result.slice(1).map(p => p.image_url.url), [essay.image, essay.solution])
+})
+
+test('each mock subject includes the original choice and essay numbers, ordered within one edition', () => {
+  const numbers = [
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 41, 42],
+    [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 43, 44],
+    [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 45, 46],
+    [33, 34, 35, 36, 37, 38, 39, 40, 47]
+  ]
+  const all = [...lectures, ...mocks]
+  for (const unit of mocks) {
+    assert.equal(bookItems(unit, -1).length, 47)
+    for (const [subject, expected] of numbers.entries()) {
+      const single = bookSequence(all, unit, subject, false)
+      assert.deepEqual(single.map(q => q.number), expected)
+      const across = bookSequence(all, unit, subject, true)
+      assert.equal(across.length, expected.length * 8)
+      assert.ok(across.every(q => q.book === unit.book && q.subject === subject))
+      assert.deepEqual(across.slice(expected.length - 1, expected.length + 1).map(q => [q.mock, q.number]),
+        [[1, expected.at(-1)], [2, expected[0]]])
+    }
+  }
+  assert.deepEqual(bookSequence(all, lectures[0], 3, true), lectures[0].questions)
+})
+
+test('changing subject, jumping from review and restarting retain other answers, flags and grade records', () => {
+  const unit = mocks[0]
+  let s = chooseBook({ ...newStore(2026), subject: 1, mockSubject: 3, mockAcross: true }, unit)
+  const paper = s.units[unit.id]
+  assert.equal(paper.current, 33)
+  paper.answers = { 1: 'D', 33: 'C', 41: '算法草稿', 47: '网络草稿' }
+  paper.grades = { 41: 8.5, 47: 6.5 }
+  paper.flags = [1, 33, 47]
+  const listing = catalog(mocks, s.units, 3).get(unit.book)
+  assert.deepEqual([listing.count, listing.done], [72, 2])
+  assert.equal(listing.chapters.get(unit.chapter)[0].name, '8 道单选 · 1 道综合')
+  assert.equal(summarize(paper, bookItems(unit, 3)).total, 8.5)
+  s = chooseBook({ ...s, mockSubject: 0 }, unit)
+  assert.equal(s.units[unit.id].current, 2)
+  s = chooseBook(s, unit, 47)
+  assert.deepEqual([s.mockSubject, s.subject, s.across], [3, 1, false])
+  const restored = importStudy(exportStudy(s), bank, mocks, Date.now()).state
+  assert.equal(restored.mockAcross, true)
+  assert.equal(restored.mockSubject, 3)
+  const reset = resetBookItems(restored.units[unit.id], bookItems(unit, 3))
+  assert.deepEqual(reset.answers, { 1: 'D', 41: '算法草稿' })
+  assert.deepEqual(reset.grades, { 41: 8.5 })
+  assert.deepEqual(reset.flags, [1])
+  assert.equal(reset.current, 33)
+  assert.equal(restored.units[unit.id].grades[47], 6.5)
+  const legacy = JSON.parse(exportStudy(s))
+  delete legacy.study.mockSubject
+  delete legacy.study.mockAcross
+  const old = importStudy(JSON.stringify(legacy), bank, mocks, Date.now()).state
+  assert.deepEqual([old.mockSubject, old.mockAcross, old.units[unit.id].current], [-1, false, 47])
 })

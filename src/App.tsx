@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
-  ArrowLeftRight, ListFilter, BookOpen, ChevronDown, FilePenLine, Keyboard, LayoutGrid, Maximize,
+  ArrowLeftRight, BookOpen, ChevronDown, FilePenLine, Keyboard, LayoutGrid, Maximize,
   Menu, Minimize, Moon, Settings, Sun, X, Check, ArrowLeft, ArrowRight
 } from 'lucide-react'
-import { questionsFor, sequenceFor, subjects, type Bank, type Unit } from './bank.ts'
+import { questionsFor, sequenceFor, type Bank, type Unit } from './bank.ts'
 import {
-  duration, finishExpired, hasAnswer, isTesting, openPaper, restart,
+  chooseBook, duration, finishExpired, hasAnswer, isTesting, openPaper, restart,
   sessionKey, submitExam, summarize, toggle, update, type Mode, type Paper, type Store
 } from './practice.ts'
 import { Library, pages, Papers, Preferences, Profile, type Page } from './Library.tsx'
-import { BookStudy, chooseBook } from './BookStudy.tsx'
+import { BookStudy } from './BookStudy.tsx'
 import { QuestionPanel } from './QuestionPanel.tsx'
-import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, TimerPanel, type Viewer } from './ui.tsx'
+import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, SubjectFilter, TimerPanel, type Viewer } from './ui.tsx'
 
 import { useStudy } from './useStudy.ts'
 import { SiteUpdate } from './SiteUpdate.tsx'
@@ -181,17 +181,11 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
     setOverlay('results')
   }
   const sheet = <AnswerSheet items={items} paper={paper} go={go} finish={finish}
-    yearSelector={across && <select aria-label="跳转年份" value={year}
+    paperSelector={across && <select aria-label="跳转年份" value={year}
       onChange={e => select(Number(e.target.value), 'practice', undefined, true)}>
       {Object.keys(bank).reverse().map(y => <option value={y} key={y}>{y} 年</option>)}
     </select>}/>
-  const filter = mode === 'practice' && <label className="subject-filter">
-    <ListFilter size={16}/><span>{subjects[subject] ?? '全部科目'}</span><ChevronDown size={14}/>
-    <select value={subject} aria-label="按科目练习" onChange={e => filterSubject(Number(e.target.value))}>
-      <option value={-1}>全部科目</option>
-      {subjects.map((s, i) => <option key={i} value={i}>{s}</option>)}
-    </select>
-  </label>
+  const filter = mode === 'practice' && <SubjectFilter value={subject} change={filterSubject}/>
   const timerProps = { paper, now, pause: () => setOverlay('pause') }
   const nav = (Object.keys(pages) as Page[]).map(p => {
     const { icon: Icon, label } = pages[p]
@@ -238,7 +232,8 @@ export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
       books={books} openBook={(id, n) => {
         const unit = books.find(u => u.id === id)
         if (unit) {
-          setStore(s => chooseBook(s, unit, n, page === 'mistakes'))
+          setStore(s => chooseBook({ ...s, mockAcross: false }, unit,
+            n ?? s.units[id]?.current, page === 'mistakes'))
           navigate('books')
         }
       }}
