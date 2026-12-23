@@ -79,7 +79,7 @@
 .personal-options label {
   color: var(--sub);
   font-size: 13px;
-  white-space: nowrap;
+  min-width: 0;
 }
 .personal-options input {
   accent-color: var(--brand);
@@ -94,6 +94,7 @@
   max-width: 63vw;
 }
 .personal-form .field-tip {
+  overflow-wrap: anywhere;
   margin-top: -10px;
 }
 .storage-note {
@@ -128,7 +129,8 @@
   flex: none;
 }
 .personal-row-actions {
-  justify-content: space-between;
+  flex-wrap: wrap;
+  justify-content: flex-start;
   margin-top: 11px;
 }
 .personal-row-actions button,
@@ -194,6 +196,7 @@
     max-width: 70vw;
   }
   .personal-row-actions button {
+    flex: 1 1 40%;
     padding: 0 8px;
   }
   .personal-row-actions {

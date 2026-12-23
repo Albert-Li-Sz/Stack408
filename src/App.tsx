@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import {
   ArrowLeftRight, ListFilter, BookOpen, ChevronDown, FilePenLine, Keyboard, LayoutGrid, Maximize,
   Menu, Minimize, Moon, Settings, Sun, X, Check, ArrowLeft, ArrowRight
@@ -13,25 +13,21 @@ import { BookStudy, chooseBook } from './BookStudy.tsx'
 import { QuestionPanel } from './QuestionPanel.tsx'
 import { AnswerSheet, ImageViewer, Modal, PauseDialog, ResultDialog, TimerPanel, type Viewer } from './ui.tsx'
 
-import { Account, Login, SyncBanner, UserControl } from './Account.tsx'
 import { useStudy } from './useStudy.ts'
-import type { Bootstrap } from './session.ts'
-type Overlay = 'login' | 'switch' | 'start' | 'settings' | 'me' | 'pause' | 'sheet' | 'submit' | 'results' | 'restart' | 'menu' | null
+type Overlay = 'switch' | 'start' | 'settings' | 'me' | 'pause' | 'sheet' | 'submit' | 'results' | 'restart' | 'menu' | null
 
-export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Bootstrap }) {
-  const study = useStudy(bank,init)
-  const {store,setStore,warning,info:{user}} = study
+export function App({ bank, books }: { bank: Bank, books: Unit[] }) {
+  const { store, setStore, warning, restore } = useStudy(bank, books)
   const [page, setPage] = useState<Page>(() => store.inBook && books.length ? 'books' : 'practice')
   const [overlay, setOverlay] = useState<Overlay>(null)
   const [target, setTarget] = useState<number>()
   const [focus, setFocus] = useState(false)
   const [round, setRound] = useState(0)
   const [viewer, setViewer] = useState<Viewer>()
-  const [now, setNow] = useState(study.now)
+  const [now, setNow] = useState(Date.now)
   const paper = store.sessions[store.active]
   const { year, mode, current } = paper
-  const locked = !!user && isTesting(paper)
-  const previousExam = useRef(locked ? paper.deadline : undefined)
+  const locked = isTesting(paper)
   const subject = mode === 'practice' ? store.subject : -1
   const across = mode === 'practice' && store.across
   const items = questionsFor(bank, year, subject)
@@ -51,42 +47,27 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
   useEffect(() => {
     document.title = (page === 'practice' ? year + ' 年真题 · 第 ' + current + ' 题' : pages[page].label) + ' - 408 刷题'
   }, [year, current, page])
-  useEffect(()=>{
-    if (!study.remoteTick) return
-    if (locked) setOverlay(null)
-    else if (paper.submitted && previousExam.current === paper.deadline) setOverlay('results')
-    previousExam.current = locked ? paper.deadline : undefined
-    setPage(currentPage => locked ? 'practice' : currentPage === 'books' || currentPage === 'practice'
-      ? store.inBook && books.length ? 'books' : 'practice' : currentPage)
-    setRound(n=>n+1)
-    setNow(study.now())
-    setViewer(undefined)
-  },[study.remoteTick])
   useEffect(() => {
     if ((paused || mode === 'exam') && !due) return
-    let last = study.now()
+    let last = Date.now()
     function tick() {
-      const time = study.now()
+      const time = Date.now()
       const delta = Math.max(0, Math.floor((time - last) / 1000))
       last += delta * 1000
       if (due) setNow(time)
       setStore(s => {
-        const next = user ? s : finishExpired(s, bank, time)
+        const next = finishExpired(s, bank, time)
         const p = next.sessions[next.active]
         if (p.mode !== 'practice' || paused || document.hidden || !delta) return next
         return update(next, { ...p, elapsed: p.elapsed + delta })
       })
       if (isTesting(paper) && time >= paper.deadline! && page === 'practice') {
-        if (user) {
-          if (time - paper.deadline! < 1000 || Math.floor((time-paper.deadline!)/1000) % 8 === 0) void study.refresh()
-        } else {
-          setViewer(undefined)
-          setOverlay('results')
-        }
+        setViewer(undefined)
+        setOverlay('results')
       }
     }
     function visibility() {
-      last = study.now()
+      last = Date.now()
       tick()
     }
     const handle = setInterval(tick, 1000)
@@ -108,10 +89,10 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
     setStore(s => ({ ...s, ...patch }))
   }
   function edit(patch: Partial<Paper>, graded = false) {
-    const time = study.now()
+    const time = Date.now()
     setStore(s => {
       const p = s.sessions[s.active]
-      if (isTesting(p) && time >= p.deadline!) return user ? s : finishExpired(s, bank, time)
+      if (isTesting(p) && time >= p.deadline!) return finishExpired(s, bank, time)
       return update(s, { ...p, ...patch, updated: time }, graded ? q : undefined)
     })
   }
@@ -141,7 +122,7 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
     if (!next) return
     if (next.year === year) go(next.number)
     else {
-      const time = study.now()
+      const time = Date.now()
       setStore(s => openPaper(s, next.year, 'practice', time, next.number))
       close()
       window.scrollTo({ top: 0 })
@@ -150,7 +131,7 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
   function filterSubject(filter: number) {
     const subset = questionsFor(bank, year, filter)
     const next = subset.find(item => !hasAnswer(paper, item.number)) ?? subset[0]
-    const time = study.now()
+    const time = Date.now()
     setStore(s => openPaper({ ...s, subject: filter }, year, 'practice', time, next.number))
     window.scrollTo({ top: 0 })
   }
@@ -160,10 +141,10 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
       setOverlay('start')
       return
     }
-    const time = study.now()
+    const time = Date.now()
     setNow(time)
     setStore(s => {
-      const clean = user ? s : finishExpired(s, bank, time)
+      const clean = finishExpired(s, bank, time)
       const reset = page !== 'practice'
       const filter = reset ? -1 : clean.subject
       const group = questionsFor(bank, y, m === 'exam' ? -1 : filter)
@@ -182,14 +163,8 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
     })
     navigate('practice')
   }
-  async function start() {
-    if (user) {
-      const ok = await study.command('start',target!)
-      close()
-      if (ok) navigate('practice')
-      return
-    }
-    const time = study.now()
+  function start() {
+    const time = Date.now()
     setNow(time)
     setStore(s => openPaper(s, target!, 'exam', time))
     navigate('practice')
@@ -197,13 +172,8 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
   function finish() {
     setOverlay(isTesting(paper) ? 'submit' : 'results')
   }
-  async function submit() {
-    if (user) {
-      const ok = await study.command('submit',year)
-      setOverlay(ok ? 'results' : null)
-      return
-    }
-    const time = study.now()
+  function submit() {
+    const time = Date.now()
     setStore(s => submitExam(s, s.sessions[s.active], bank, time))
     setOverlay('results')
   }
@@ -227,8 +197,16 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
     </button>
   })
 
-  return <Account.Provider value={{study,login:()=>setOverlay('login')}}>
-    <div className={focus ? 'workspace focus' : 'workspace'} style={{ '--reading': store.fontSize + 'px' } as CSSProperties}>
+  function recover(state: Store) {
+    restore(state)
+    setPage(state.inBook && books.length ? 'books' : 'practice')
+    setNow(Date.now())
+    setRound(n => n + 1)
+    close()
+    window.scrollTo({ top: 0 })
+  }
+
+  return <div className={focus ? 'workspace focus' : 'workspace'} style={{ '--reading': store.fontSize + 'px' } as CSSProperties}>
     {!focus && <header className="site-header">
       <div className="container top-row">
         <button className="brand" onClick={() => navigate('practice')} aria-label="408 刷题首页">
@@ -240,14 +218,14 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
             onClick={() => change({ dark: !store.dark })}>{store.dark ? <Sun/> : <Moon/>}</button>
           <button className="icon-btn settings-btn" aria-label="练习设置" title="练习设置" onClick={() => setOverlay('settings')}><Settings/></button>
           <div className="separator"/>
-          <UserControl profile={()=>setOverlay('me')}/>
+          <button className="avatar" title="我的学习" aria-label="我的学习" onClick={() => setOverlay('me')}>
+            <img alt="" src="./avatar.svg"/>
+          </button>
           {!locked && <button className="icon-btn menu-btn" aria-label="导航菜单" onClick={() => setOverlay('menu')}><Menu/></button>}
         </div>
       </div>
     </header>}
-    <SyncBanner/>
-    {overlay === 'login' && <Login close={close}/>}
-    {warning && <div role="alert" className="warning">当前浏览器无法保存进度，请检查本地存储权限与剩余空间。</div>}
+    {warning && <div role="alert" className="warning">{warning}</div>}
     {page === 'books' ? <BookStudy books={books} store={store} setStore={setStore} view={setViewer}/> :
       page !== 'practice' ? <Library key={page} page={page} bank={bank} store={store} select={select}
       books={books} openBook={(id, n) => {
@@ -307,7 +285,7 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
       </main>}
     {overlay === 'menu' && <Modal title="408 刷题" close={close} className="nav-dialog"><nav>{nav}
       <button onClick={() => setOverlay('settings')}><Settings size={18}/>练习设置</button></nav></Modal>}
-    {overlay === 'me' && <Profile items={page === 'books' && books.length ? (books.find(u => u.id === store.activeUnit) || books[0]).questions : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
+    {overlay === 'me' && <Profile bank={bank} books={books} restore={recover} items={page === 'books' && books.length ? (books.find(u => u.id === store.activeUnit) || books[0]).questions : bank[year]} store={store} close={close} settings={() => setOverlay('settings')}/>}
     {overlay === 'settings' && <Preferences store={store} change={change} close={close}/>}
     {overlay === 'switch' && <Papers bank={bank} store={store} select={select} close={close}/>}
     {overlay === 'pause' && <PauseDialog paper={paper} resume={close}/>}
@@ -315,11 +293,10 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
     {overlay === 'results' && <ResultDialog items={items} paper={paper} go={go} close={close} restart={() => setOverlay('restart')}/>}
     {overlay === 'start' && <Modal title={'开始 ' + target + ' 年真题考试'} close={close} className="small-dialog">
       <p className="prompt">全卷 47 题，满分 150 分，限时 {duration / 60} 分钟。选择题在页面上作答，交卷后自动判分。综合题仅展示题目，请在纸上作答，交卷后对照参考答案填入得分。</p>
-      <p className="prompt">考试和练习的进度分别保存。离开页面后继续计时，到时自动交卷。</p>
-      {user && <p className="prompt">登录考试由服务器计时，考试中关闭练习和 AI 讲解。请保持联网，到时按服务器已收到的答案结算。</p>}
+      <p className="prompt">考试与练习分别保存在本机。考试时暂停练习和 AI 讲解，离开页面仍会计时，到时自动交卷。</p>
       <div className="modal-actions">
         <button className="btn secondary" onClick={close}>取消</button>
-        <button className="btn primary" disabled={study.busy} onClick={start}>{study.busy?'正在开考…':'开始考试'}</button>
+        <button className="btn primary" onClick={start}>开始考试</button>
       </div>
     </Modal>}
     {overlay === 'submit' && <Modal title="确认交卷" close={close} className="small-dialog">
@@ -330,20 +307,15 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
           if (next) go(next.number)
           else close()
         }}>继续检查</button>
-        <button className="btn primary" disabled={study.busy} onClick={submit}><Check size={16}/>{study.busy?'正在交卷…':'确认交卷'}</button>
+        <button className="btn primary" onClick={submit}><Check size={16}/>确认交卷</button>
       </div>
     </Modal>}
     {overlay === 'restart' && <Modal title={'重新开始' + (mode === 'exam' ? '考试' : '练习')} close={close} className="small-dialog">
       <p className="prompt">本轮成绩会归档到练习记录。当前试卷的作答、草稿、标记与用时将清空，收藏和错题会保留。</p>
       <div className="modal-actions">
         <button className="btn secondary" onClick={close}><X size={16}/>取消</button>
-        <button className="btn primary" disabled={study.busy} onClick={async () => {
-          if (user && mode==='exam') {
-            await study.command('restart',year)
-            close()
-            return
-          }
-          const time = study.now()
+        <button className="btn primary" onClick={() => {
+          const time = Date.now()
           setStore(s => restart(s, bank, time))
           setRound(r => r + 1)
           setNow(time)
@@ -353,5 +325,4 @@ export function App({ bank, books, init }: { bank: Bank, books: Unit[], init:Boo
     </Modal>}
     {viewer && <ImageViewer image={viewer} close={() => setViewer(undefined)}/>}
   </div>
-  </Account.Provider>
 }

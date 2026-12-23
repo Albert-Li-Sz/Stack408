@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { PersonalAIButton } from './PersonalAI.tsx'
-import { AccountPanel, Logout } from './Account.tsx'
+import { Backup, type BackupProps } from './Backup.tsx'
+import { hasPack } from './bookPack.ts'
+import { RemoveBooks } from './BookImport.tsx'
+import { statistics } from './local.ts'
 import {
   ArrowRight, BookOpen, BookOpenCheck, Check, ChevronRight, Download, ExternalLink,
   FileText, History, Laptop, LibraryBig, NotebookPen, Settings, Smartphone, Star, Trash2
@@ -45,7 +48,7 @@ export function Papers({ close, bank, store, select }: LibraryProps & { close: (
         </button>
       })}
     </div>
-    <p className="hint">{mode === 'exam' ? '考试倒计时会在切换试卷后继续。' : '每套试卷单独保存进度，切换后可随时继续。'}</p>
+    <p className="hint">{mode === 'exam' ? '每次模拟考试限时 180 分钟，交卷后可切换试卷。' : '每套试卷单独保存进度，切换后可随时继续。'}</p>
   </Modal>
 }
 
@@ -185,23 +188,43 @@ export function Preferences({ store, change, close }: {
   </Modal>
 }
 
-export function Profile({ close, items, store, settings }: {
-  close: () => void, items: Exercise[], store: Store, settings: () => void
+export function Profile({ close, items, store, bank, books, restore, settings }: BackupProps & {
+  close: () => void, items: Exercise[], settings: () => void
 }) {
+  const stats = statistics(store, bank, books)
   const [progress, setProgress] = useState<number | 'error' | 'done'>()
   const year = store.sessions[store.active].year
   const first = items[0]
   const material = 'unit' in first ? '《' + first.book + '》' + first.chapter + '.' + first.section + ' 节' : year + ' 年试卷'
   return <Modal title="我的学习" close={close} className="profile small-dialog">
-    <AccountPanel/>
+    <div className="user"><img src="./avatar.svg" alt=""/><div><b>本机学习记录</b>
+      <p>进度保存在当前浏览器，换设备前请导出备份。</p></div></div>
+    <section className="subjects-summary">
+          <div>
+            <b>各科学习情况</b>
+            <span>已评题数 · 单选正确率</span>
+          </div>
+          {stats.map((row) => (
+            <div key={row.name}>
+              <span>{row.name}</span>
+              <span>
+                {row.done} 题　
+                {row.objective ? Math.round((1000 * row.correct) / row.objective) / 10 + '%' : '—'}
+              </span>
+            </div>
+          ))}</section>
     <div className="stats">
       <div><strong>{store.mistakes.length}</strong>待复习</div>
       <div><strong>{store.favorites.length}</strong>已收藏</div>
       <div><strong>{store.history.length + Object.values(store.sessions).filter(p => p.submitted).length}</strong>已归档或交卷</div>
     </div>
-    <PersonalAIButton/>
+    {!isTesting(store.sessions[store.active]) && <>
+      <PersonalAIButton/>
+      <Backup store={store} bank={bank} books={books} restore={restore}/>
+      {hasPack() && <RemoveBooks/>}
+    </>}
     <button className="profile-row" onClick={settings}><Settings size={18}/>练习设置<ChevronRight size={17}/></button>
-    {offline && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
+    {offline && !(hasPack() && 'unit' in first) && <button className="profile-row" disabled={typeof progress === 'number' || progress === 'done'}
       onClick={() => {
         setProgress(0)
         downloadPaper(items, setProgress).then(() => setProgress('done')).catch(() => setProgress('error'))
@@ -210,18 +233,17 @@ export function Profile({ close, items, store, settings }: {
     </button>}
     <div className="profile-info">
       <h3><Smartphone size={17}/>手机刷题</h3>
-      <p>用手机浏览器打开网页即可练习。登录同一账号可同步进度。游客记录仅存在当前浏览器。</p>
+      <p>用手机浏览器打开网页即可练习。电脑和手机分别保存记录，可用进度备份手动迁移。</p>
       <p>{offline ? '可离线保存当前试卷或章节。手机访问 HTTPS 站点时，可通过浏览器菜单添加到主屏幕。' :
         '通过局域网访问时，请保持电脑和手机在同一网络。离线保存需使用 HTTPS 或本机地址打开正式构建。'}</p>
       <h3><Laptop size={17}/>题库来源</h3>
       <p>2009–2026 年真题及参考答案来自 Neville Studio 整理的重制卷，仅供学习交流。重制版可能存在识别偏差。2026 年选择题讲解由本站补充。</p>
-      <p>非真题来自本机导入的 2027 版王道考研复习指导，按原书章节和题号编排。</p>
+      <p>非真题支持本机导入 2027 版王道考研复习指导，按原书章节和题号编排。</p>
       <div className="links">
         <a href={source} target="_blank" rel="noreferrer">GitHub 仓库<ExternalLink size={13}/></a>
         <a href={paperPath(year)} target="_blank" rel="noreferrer">当前原卷<ExternalLink size={13}/></a>
         <a href="./bank/LICENSE.txt" target="_blank" rel="noreferrer">许可说明</a>
       </div>
     </div>
-    <Logout/>
   </Modal>
 }

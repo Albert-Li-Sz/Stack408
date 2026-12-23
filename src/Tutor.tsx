@@ -1,19 +1,20 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import { ArrowUp, Brain, Lightbulb, ListChecks, LoaderCircle, Sparkles, Target, Trash2 } from 'lucide-react'
-import { useAccount } from './Account.tsx'
-import { request, testing } from './session.ts'
+import { createStore, del, get, set } from 'idb-keyval'
+import { listProviders, hasKey } from './providers.ts'
+import { explain, needsImages } from './ai.ts'
 import { PersonalAI } from './PersonalAI.tsx'
 import { modes, modelOptions, type Provider, type AskMode, type Thread } from './protocol.ts'
 import { sourceLabel, type Exercise } from './bank.ts'
 import { Modal } from './ui.tsx'
 
+const conversations = createStore('Stack408', 'conversations')
+const preference = 'study408.model'
 const Explanation = lazy(() => import('./Markdown.tsx'))
 type Props = { q: Exercise; value: string }
 
 export function TutorButton({ q, value }: Props) {
-  const { study } = useAccount()
   const [open, toggle] = useState(false)
-  if (testing(study.store)) return null
   return (
     <>
       <button className="ask-button" aria-label="AI 讲解" onClick={() => toggle(true)}>
@@ -26,65 +27,57 @@ export function TutorButton({ q, value }: Props) {
 }
 
 function Tutor({ q, value, close }: Props & { close: () => void }) {
-  const { study, login } = useAccount()
-  const { user } = study.info
+  const request = useRef<AbortController | null>(null)
   const [settings, configure] = useState(false)
   const [providers, setProviders] = useState<Provider[]>()
   const models = modelOptions(providers ?? [])
-  const preference = 'study408.model.' + user?.id
-  const needsVision = !q.stem || !q.choices || !!q.materials.length || !q.answer
-  const first = (needsVision ? models.find((m) => m.vision) : undefined) ?? models[0]
+  const needsVision = needsImages(q)
+  const suitable = models.filter((m) => !needsVision || m.vision)
+  const first = suitable.find((m) => hasKey(m.config)) ?? suitable[0] ?? models[0]
   const [id, setId] = useState<string>()
   const model = models.find((m) => m.id === id) ?? first
   const [text, write] = useState('')
   const [error, setError] = useState('')
-  const [waiting, pending] = useState<AskMode | 'loading' | null>(user ? 'loading' : null)
+  const [waiting, pending] = useState<AskMode | 'loading' | null>('loading')
   const [thread, update] = useState<Thread>({ turns: [] })
   const [clear, confirm] = useState(false)
   const [share, setShare] = useState(false)
   const last = useRef<HTMLDivElement>(null)
   const answer = q.answer || share ? value : ''
   const incapable = needsVision && !model?.vision
-  const disabled = !!waiting || !model || !user || incapable
+  const ready = !!model && window.isSecureContext && hasKey(model.config)
+  const disabled = !!waiting || !ready || incapable
   const hasDraft = !q.answer && !!value.trim()
   useEffect(() => {
-    if (!user || settings) return
-    let active = true
-    setProviders(undefined)
-    setError('')
-    request<Provider[]>('ai/providers', 'GET', null, user)
-      .then((list) => {
-        if (!active) return
-        setProviders(list)
-        try {
-          const saved = modelOptions(list).find((m) => m.id === localStorage.getItem(preference))
-          setId(saved && (!needsVision || saved.vision) ? saved.id : undefined)
-        } catch {
-          setId(undefined)
-        }
-      })
-      .catch((e) => {
-        if (active) setError(e.message)
-      })
-    return () => {
-      active = false
+    if (settings) {
+      setShare(false)
+      return
     }
-  }, [settings])
+    setError('')
+    try {
+      const list = listProviders()
+      setProviders(list)
+      const saved = modelOptions(list).find((m) => m.id === localStorage.getItem(preference))
+      setId(saved && hasKey(saved.config) && (!needsVision || saved.vision) ? saved.id : undefined)
+    } catch {
+      setError('无法读取本机配置，请检查浏览器存储权限。')
+    }
+  }, [settings, needsVision])
   useEffect(() => {
-    if (!user) return
     let mounted = true
-    request<Thread>('tutor/' + q.id, 'GET', null, user)
+    get<Thread>(q.id, conversations)
       .then((v) => {
-        if (mounted) update(v)
+        if (mounted && v) update(v)
       })
-      .catch((e) => {
-        if (mounted) setError(e.message)
+      .catch(() => {
+        if (mounted) setError('无法读取本机对话，仍可发起新的讲解。')
       })
       .finally(() => {
         if (mounted) pending(null)
       })
     return () => {
       mounted = false
+      request.current?.abort()
     }
   }, [])
   async function ask(mode: AskMode) {
@@ -92,20 +85,20 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
     pending(mode)
     setError('')
     confirm(false)
+    const controller = new AbortController()
+    request.current = controller
     try {
-      const data = await request<Thread>(
-        'tutor',
-        'POST',
-        {
-          model: model.id,
-          mode,
-          question: q.id,
-          answer,
-          text: mode === 'followup' ? text.trim() : ''
-        },
-        user
+      const turn = await explain(
+        q,
+        model,
+        { mode, answer, text: mode === 'followup' ? text.trim() : '' },
+        thread.turns,
+        controller.signal
       )
+      if (controller.signal.aborted) return
+      const data = { turns: [...thread.turns, turn].slice(-20) }
       update(data)
+      await set(q.id, data, conversations).catch(() => setError('本次讲解未能保存，请检查浏览器存储。'))
       if (mode === 'followup') write('')
       requestAnimationFrame(() => last.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     } catch (e) {
@@ -116,7 +109,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
   }
   async function clearThread() {
     try {
-      await request('tutor/' + q.id, 'DELETE', null, user)
+      await del(q.id, conversations)
       update({ ...thread, turns: [] })
       confirm(false)
     } catch {
@@ -138,13 +131,14 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           </p>
         </div>
       </div>
-      {user && !!models.length && (
+      {!!models.length && (
         <div className="model-row">
           <select
             aria-label="服务商和模型"
             value={model?.id}
             disabled={!!waiting}
             onChange={(e) => {
+              setShare(false)
               setId(e.target.value)
               try {
                 localStorage.setItem(preference, e.target.value)
@@ -157,6 +151,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
               <option value={m.id} key={m.id}>
                 {m.provider} · {m.model}
                 {m.vision ? ' · 识图' : ''}
+                {!hasKey(m.config) && ' · 待填密钥'}
               </option>
             ))}
           </select>
@@ -165,7 +160,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           </button>
         </div>
       )}
-      {user && model && (
+      {model && (
         <div className="ask-modes">
           <button disabled={disabled} onClick={() => ask('hint')}>
             <Lightbulb size={17} />
@@ -193,7 +188,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           )}
         </div>
       )}
-      {user && model && hasDraft && (
+      {model && hasDraft && (
         <label className="share">
           <input
             type="checkbox"
@@ -204,33 +199,22 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           附上我的综合题草稿
         </label>
       )}
-      {!user ? (
-        <div className="tutor-setup">
-          <h3>登录后配置自己的 AI 服务</h3>
-          <p>本站不提供 AI 模型和额度。登录后可使用自己的兼容接口和密钥，原题解析无需配置。</p>
-          {!study.online && <p>请先连接后端服务。</p>}
-          <button
-            className="btn primary"
-            onClick={() => {
-              close()
-              login()
-            }}
-          >
-            登录账号
-          </button>
-        </div>
-      ) : !providers ? (
+      {!providers ? (
         error ? null : (
           <p className="muted">正在读取个人配置…</p>
         )
       ) : !models.length ? (
         <div className="tutor-setup">
           <h3>使用自己的 AI 服务</h3>
-          <p>本站不提供模型或额度。添加你的接口地址、模型和 API 密钥后即可使用，费用由你的服务商账户承担。</p>
+          <p>填写个人接口、模型和密钥后，浏览器将直接向服务商请求讲解。本站不提供模型或额度。</p>
           <button className="btn primary" onClick={() => configure(true)}>
             个人 AI 配置
           </button>
         </div>
+      ) : !window.isSecureContext ? (
+        <p className="auth-error">请使用 HTTPS 或本机回环地址访问后再调用 AI。</p>
+      ) : !ready ? (
+        <p className="auth-error">本页没有可用密钥，请打开「个人 AI 配置」填写密钥。</p>
       ) : incapable ? (
         <p className="auth-error">原题含有图片或图表，请切换到支持识图的模型。</p>
       ) : null}
@@ -277,7 +261,7 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
           {error}
         </p>
       )}
-      {user && model && (
+      {model && (
         <div className="ask-compose">
           <form
             onSubmit={(e) => {
@@ -304,8 +288,9 @@ function Tutor({ q, value, close }: Props & { close: () => void }) {
             </button>
           </form>
           <p>
-            由个人密钥调用，费用自理。所选服务商将收到本题材料和相关作答。追问还会发送最近 3
-            轮对话，即使已切换服务商。AI 仅供参考，不影响成绩。
+            浏览器直连 {model.config.baseUrl}
+            ，费用自理。服务商会收到本题材料和相关作答，追问仅附上该服务商最近 3
+            轮对话。讲解保存在本机，仅供参考。
           </p>
         </div>
       )}

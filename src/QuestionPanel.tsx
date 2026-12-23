@@ -6,6 +6,7 @@ import {
 import { letters, sourceLabel, subjects, type Exercise } from './bank.ts'
 import { noteFor } from './notes.ts'
 import { isTesting, validGrade, type Attempt } from './practice.ts'
+import { imageUrl } from './bookPack.ts'
 import { TutorButton } from './Tutor.tsx'
 import type { Viewer } from './ui.tsx'
 
@@ -59,8 +60,8 @@ function Scan({ src, title, view }: Viewer & { view: Props['view'] }) {
     setAttempt(a => a + 1)
     setFailed(false)
   }}><RotateCcw size={16} />图片未加载，点此重试</button>
-  return <button className="scan" onClick={() => view({ src, title })} aria-label={'放大查看' + title}>
-    <img key={attempt} src={src} alt={title} onError={() => setFailed(true)} />
+  return <button className="scan" onClick={() => view({ src: imageUrl(src), title })} aria-label={'放大查看' + title}>
+    <img key={attempt} src={imageUrl(src)} alt={title} onError={() => setFailed(true)} />
     <span><ZoomIn size={16} /></span>
   </button>
 }
@@ -153,7 +154,7 @@ export function QuestionPanel({ q, paper, index, count, favorite, original, mark
       {!book && <span className="tag subject">{subjects[q.subject]}</span>}
       <span className="points">{book ? '第 ' + q.page + ' 页' : q.points + ' 分'}</span>
       <div className="actions">
-        {!useScan && <button aria-label="查看原题" title="查看原题" onClick={() => view({ src: q.image, title })}>
+        {!useScan && <button aria-label="查看原题" title="查看原题" onClick={() => view({ src: imageUrl(q.image), title })}>
           <ScanLine size={18}/><span>原题</span>
         </button>}
         <button aria-label={marked ? '取消标记' : '标记'} aria-pressed={marked} title="标记 (M)" onClick={mark}>

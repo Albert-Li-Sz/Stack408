@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { type BookQuestion, type Unit } from './bank.ts'
 import { checkMistakes, hasAnswer, newAttempt, score, summarize, toggle, type Attempt, type Store } from './practice.ts'
+import { BookImport } from './BookImport.tsx'
 import { QuestionPanel } from './QuestionPanel.tsx'
 import { AnswerSheet, Modal, type Viewer } from './ui.tsx'
 
@@ -32,8 +33,7 @@ export function BookStudy({ books, store, setStore, view }: BookProps) {
   const [round, setRound] = useState(0)
   if (!unit) return <main className="container"><section className="empty panel missing">
     <BookOpenText size={32}/><h2>王道考研讲义</h2>
-    <p>当前版本未包含本地讲义，请先从 2027 版复习指导生成题库。</p>
-    <button className="btn primary" onClick={() => location.reload()}>重新加载</button>
+    <BookImport/>
   </section></main>
   const paper = store.units[unit.id] ?? newAttempt()
   const items = unit.questions

@@ -1,8 +1,9 @@
-// Opt-in preview, with a fresh private path for both API and site on each run.
 import { randomBytes } from 'node:crypto'
+import { createReadStream, readdirSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
-import { createApp } from '../server/app.ts'
-import { connect } from '../server/db.ts'
+import { join, relative, extname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import qr from 'qrcode-terminal'
 
 const privateIp = /^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/
@@ -20,15 +21,46 @@ if (host !== '127.0.0.1' && !addresses.includes(host)) {
 
 const base = '/' + randomBytes(16).toString('base64url') + '/'
 const port = 4174
-const db = await connect()
-const server = await createApp(db, { base, host: host + ':' + port })
-const url = (await server.listen({ port, host })) + base
-console.log('手机连接同一 Wi-Fi，用浏览器扫码打开\n' + url)
-qr.generate(url, { small: true })
-console.log('HTTP 地址仅供可信局域网体验。请勿使用常用密码或转发二维码。按 Ctrl+C 停止本次预览。')
-for (const ip of addresses.filter((ip) => ip !== host)) console.log('其他网卡可运行 npm run phone -- ' + ip)
-for (const event of ['SIGTERM', 'SIGINT'])
-  process.once(event, async () => {
-    await server.close()
-    await db.end()
-  })
+const root = fileURLToPath(new URL('../dist/', import.meta.url))
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json',
+  '.txt': 'text/plain; charset=utf-8',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf'
+}
+// A temporary, read-only view of the build under an unguessable URL.
+const files = new Map()
+for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) {
+  if (!item.isFile() || !Object.hasOwn(types, extname(item.name))) continue
+  const file = join(item.parentPath, item.name)
+  files.set(base + relative(root, file).replaceAll('\\', '/'), file)
+}
+files.set(base, files.get(base + 'index.html'))
+const server = createServer((req, res) => {
+  const file = files.get(req.url.split('?')[0])
+  if (!file || !['GET', 'HEAD'].includes(req.method) || req.headers.host !== host + ':' + port) {
+    res.writeHead(404).end()
+    return
+  }
+  res.setHeader('Content-Type', types[extname(file)])
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  if (req.method === 'HEAD') return res.end()
+  createReadStream(file)
+    .on('error', () => res.destroy())
+    .pipe(res)
+})
+server.listen(port, host, () => {
+  const url = 'http://' + host + ':' + port + base
+  console.log('手机连接同一 Wi-Fi，用浏览器扫码打开\n' + url)
+  qr.generate(url, { small: true })
+  console.log('HTTP 仅供可信局域网临时练习。请勿转发二维码。按 Ctrl+C 停止本次预览。')
+  for (const ip of addresses.filter((ip) => ip !== host)) console.log('其他网卡可运行 npm run phone -- ' + ip)
+})

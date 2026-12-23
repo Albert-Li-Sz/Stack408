@@ -12,20 +12,14 @@ import {
   Sparkles
 } from 'lucide-react'
 import { Modal } from './ui.tsx'
-import { useAccount } from './Account.tsx'
-import { request } from './session.ts'
+import { listProviders, deleteProvider, saveProvider, hasKey, forgetKey, keptInTab } from './providers.ts'
+import { testModel } from './ai.ts'
 import { modelOptions, type Provider } from './protocol.ts'
 import './personal-ai.css'
 
 type Editor = 'new' | Provider
 export function PersonalAIButton() {
-  const {
-    study: {
-      info: { user }
-    }
-  } = useAccount()
   const [editing, set] = useState(false)
-  if (!user) return null
   return (
     <>
       <button className="profile-row" onClick={() => set(true)}>
@@ -39,11 +33,6 @@ export function PersonalAIButton() {
 }
 
 export function PersonalAI({ close }: { close: () => void }) {
-  const {
-    study: {
-      info: { user }
-    }
-  } = useAccount()
   const [providers, setProviders] = useState<Provider[]>()
   const [editor, edit] = useState<Editor>()
   const [message, setMessage] = useState('')
@@ -64,16 +53,10 @@ export function PersonalAI({ close }: { close: () => void }) {
     edit(list.length ? undefined : 'new')
   }
   useEffect(() => {
-    let active = true
-    request<Provider[]>('ai/providers', 'GET', null, user)
-      .then((rows) => {
-        if (active) change(rows)
-      })
-      .catch((e) => {
-        if (active) setError(e.message)
-      })
-    return () => {
-      active = false
+    try {
+      change(listProviders())
+    } catch {
+      setError('无法读取本机配置，请检查浏览器存储权限。')
     }
   }, [])
   async function run(work: () => Promise<void>) {
@@ -106,28 +89,22 @@ export function PersonalAI({ close }: { close: () => void }) {
       setError('请填写 1 至 30 个模型，每个名称最多 120 个字符。')
       return
     }
-    if (!key && (adding || String(input.get('baseUrl')).trim() !== editor.baseUrl)) {
-      setError('新增服务或修改地址时，请输入对应的个人 API 密钥。')
-      return
-    }
     void run(async () => {
-      const data = {
-        name: input.get('name'),
-        baseUrl: input.get('baseUrl'),
-        models,
-        vision: input.has('vision'),
-        tokenField: input.get('tokenField'),
-        apiKey: key || undefined,
-        revision: adding ? undefined : editor.revision
-      }
-      const list = await request<Provider[]>(
-        adding ? 'ai/providers' : 'ai/providers/' + editor.id,
-        adding ? 'POST' : 'PUT',
-        data,
-        user
+      const remember = input.has('remember')
+      const list = saveProvider(
+        adding ? undefined : editor,
+        {
+          name: String(input.get('name')),
+          baseUrl: String(input.get('baseUrl')),
+          models,
+          vision: input.has('vision'),
+          tokenField: input.get('tokenField') === 'max_tokens' ? 'max_tokens' : 'max_completion_tokens'
+        },
+        key,
+        remember
       )
       change(list)
-      setMessage('已保存，个人账号下的设备都可使用。')
+      setMessage(remember ? '配置已保存，密钥在本标签页会话内有效。' : '配置已保存，刷新页面后需重填密钥。')
     })
   }
   const existing = editor && editor !== 'new' ? editor : undefined
@@ -144,12 +121,12 @@ export function PersonalAI({ close }: { close: () => void }) {
         <KeyRound size={21} />
         <div>
           <b>使用自己的 OpenAI 兼容服务</b>
-          <p>本站不提供模型、密钥或额度。讲解与测试产生的费用由你的服务商账户承担。</p>
+          <p>浏览器直连你的服务商。本站不提供密钥或额度，测试和讲解费用由你承担。</p>
         </div>
       </div>
       {!secure && (
         <p className="auth-error">
-          此连接未加密。请在电脑本机或 HTTPS 页面保存密钥，之后登录同一账号即可在手机使用。
+          当前页面使用普通 HTTP。请通过 HTTPS 或本机回环地址打开后再配置和调用 AI。
         </p>
       )}
       {!providers && !error && <p className="muted">正在读取个人配置…</p>}
@@ -184,7 +161,9 @@ export function PersonalAI({ close }: { close: () => void }) {
               spellCheck={false}
             />
           </label>
-          <p className="field-tip">填写公网 HTTPS 根地址，系统会补上 /chat/completions。</p>
+          <p className="field-tip">
+            填写 HTTPS 接口地址，自动补上 /chat/completions。服务商需允许 {location.origin} 跨域访问（CORS）。
+          </p>
           <label>
             API 密钥
             <input
@@ -192,9 +171,11 @@ export function PersonalAI({ close }: { close: () => void }) {
               type="password"
               autoComplete="new-password"
               disabled={!secure}
-              required={!existing}
+              required={!existing || !hasKey(existing)}
               maxLength={2048}
-              placeholder={existing ? '留空保留原密钥，更改地址需重填' : '输入你在服务商处创建的密钥'}
+              placeholder={
+                existing && hasKey(existing) ? '留空保留原密钥，更改地址需重填' : '输入你在服务商处创建的密钥'
+              }
             />
           </label>
           <label>
@@ -222,9 +203,15 @@ export function PersonalAI({ close }: { close: () => void }) {
               </select>
             </label>
           </div>
+          <div className="personal-options">
+            <label>
+              <input type="checkbox" name="remember" defaultChecked={existing && keptInTab(existing)} />
+              在本标签页会话中保留密钥，刷新后仍可用
+            </label>
+          </div>
           <p className="storage-note">
             <ShieldCheck size={16} />
-            密钥由本站后端加密保存，调用时解密并发送给你填写的服务商。保存不会发起模型请求。
+            默认仅在页面内存中使用密钥。勾选后保存在会话存储中，同源脚本可读取。请仅使用可信页面和限额密钥。保存配置不会发起请求。
           </p>
           {error && (
             <p role="alert" className="auth-error">
@@ -259,9 +246,12 @@ export function PersonalAI({ close }: { close: () => void }) {
               </div>
               <p>{p.baseUrl}</p>
               <p>{p.models.join('、')}</p>
+              <p>
+                {!hasKey(p) ? '尚需填写密钥' : keptInTab(p) ? '密钥保留至本次会话结束' : '密钥仅在本页内存中'}
+              </p>
               <div className="personal-row-actions">
                 <button
-                  disabled={saving}
+                  disabled={saving || !secure || !hasKey(p)}
                   onClick={() => {
                     reset()
                     setTest(p)
@@ -279,8 +269,22 @@ export function PersonalAI({ close }: { close: () => void }) {
                   }}
                 >
                   <Pencil size={15} />
-                  编辑
+                  {hasKey(p) ? '编辑' : '填写密钥'}
                 </button>
+                {hasKey(p) && (
+                  <button
+                    disabled={saving}
+                    onClick={() =>
+                      run(async () => {
+                        forgetKey(p)
+                        change(listProviders())
+                        setMessage('已清除本页密钥，服务商设置仍保留。')
+                      })
+                    }
+                  >
+                    清除密钥
+                  </button>
+                )}
                 <button
                   disabled={saving}
                   onClick={() => {
@@ -315,7 +319,7 @@ export function PersonalAI({ close }: { close: () => void }) {
                       disabled={saving}
                       onClick={() =>
                         run(async () => {
-                          await request('ai/test', 'POST', { model: chosen }, user)
+                          await testModel(modelOptions([p]).find((m) => m.id === chosen)!)
                           reset()
                           setMessage(p.name + ' 连接成功')
                         })
@@ -339,7 +343,7 @@ export function PersonalAI({ close }: { close: () => void }) {
                       className="bad"
                       onClick={() =>
                         run(async () => {
-                          change(await request<Provider[]>('ai/providers/' + p.id, 'DELETE', null, user))
+                          change(deleteProvider(p))
                           setMessage('已删除个人配置。')
                         })
                       }

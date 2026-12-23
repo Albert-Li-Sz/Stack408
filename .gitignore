@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-pages/
 .source/
 .playwright-cli/
 output/
@@ -11,7 +12,7 @@ __pycache__/
 
 # Derived local study materials from the four user-supplied books
 public/wangdao/
+*.stack408
 
 .env
 .env.*
-!.env.example

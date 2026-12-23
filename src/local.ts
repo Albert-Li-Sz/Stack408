@@ -1,0 +1,162 @@
+import { z } from 'zod'
+import { subjects, type Bank, type Unit, type Exercise } from './bank.ts'
+import {
+  finishExpired,
+  isTesting,
+  score,
+  sessionKey,
+  validGrade,
+  type Store,
+  type Attempt
+} from './practice.ts'
+
+export const storageKey = 'study408.v1'
+const counter = z.number().int().nonnegative()
+const position = counter.min(1).max(300)
+const attempt = z.object({
+  current: position,
+  answers: z.record(z.string().regex(/^[1-9]\d{0,2}$/), z.string().max(5000)),
+  grades: z.record(z.string().regex(/^[1-9]\d{0,2}$/), z.number().min(0).max(30)),
+  flags: z.array(position).max(300),
+  elapsed: counter.max(315360000),
+  updated: counter
+})
+const ids = z
+  .array(z.string().max(50))
+  .max(10000)
+  .refine((a) => a.length === new Set(a).size)
+const paper = attempt.extend({
+  year: counter,
+  mode: z.enum(['practice', 'exam']),
+  deadline: counter.optional(),
+  submitted: counter.optional()
+})
+const schema = z.object({
+  active: z.string().max(18),
+  subject: z.number().int().min(-1).max(3).default(-1),
+  across: z.boolean().default(false),
+  sessions: z.record(z.string().regex(/^\d{4}-(exam|practice)$/), paper),
+  units: z
+    .record(z.string().regex(/^[0-3]-\d+\.\d+$/), attempt.extend({ mode: z.literal('practice') }))
+    .default({}),
+  activeUnit: z
+    .string()
+    .regex(/^[0-3]-\d+\.\d+$/)
+    .optional(),
+  inBook: z.boolean().optional(),
+  favorites: ids,
+  mistakes: ids,
+  history: z
+    .array(
+      z.object({
+        mode: z.enum(['practice', 'exam']),
+        year: counter,
+        time: counter,
+        elapsed: counter,
+        answered: counter,
+        correct: counter,
+        wrong: counter,
+        objective: counter,
+        subjective: z.number(),
+        pending: counter,
+        total: z.number()
+      })
+    )
+    .max(20000),
+  dark: z.boolean(),
+  original: z.boolean(),
+  fontSize: z.union([z.literal(15), z.literal(17), z.literal(19)])
+})
+function validate(p: Attempt, list: Exercise[]) {
+  if (p.current > list.length || p.flags.some((n) => n > list.length)) throw Error('题号超出范围')
+  for (const [number, text] of Object.entries(p.answers)) {
+    const q = list[+number - 1]
+    if (!q || (q.answer ? !/^[A-D]$/.test(text) : p.mode === 'exam')) throw Error('作答格式错误')
+  }
+  for (const [number, points] of Object.entries(p.grades)) {
+    const q = list[+number - 1]
+    if (
+      !q ||
+      q.answer ||
+      isTesting(p) ||
+      validGrade(String(points), q.points) == null ||
+      ('unit' in q && !Number.isInteger(points))
+    )
+      throw Error('自评分数无效')
+  }
+}
+
+export function statistics(store: Store, bank: Bank, books: Unit[]) {
+  const units = new Map(books.map((unit) => [unit.id, unit]))
+  const stats = subjects.map((name) => ({ name, done: 0, correct: 0, objective: 0, pending: 0 }))
+  function count(p: Attempt, questions: Exercise[]) {
+    if (isTesting(p)) return
+    for (const item of questions) {
+      const result = score(p, item)
+      const row = stats[item.subject]
+      if (result == null) {
+        if (!item.answer && (p.submitted || p.answers[item.number])) row.pending++
+        continue
+      }
+      row.done++
+      if (item.answer) {
+        row.objective++
+        if (result > 0) row.correct++
+      }
+    }
+  }
+  for (const p of Object.values(store.sessions)) count(p, bank[p.year])
+  for (const [id, p] of Object.entries(store.units)) count(p, units.get(id)?.questions ?? [])
+  return stats
+}
+
+// Normalize old guest sessions and validated imports before rendering any question.
+export function readStudy(input: unknown, bank: Bank, books: Unit[], now: number): Store {
+  const state = schema.parse(input)
+  if (!Object.hasOwn(state.sessions, state.active)) throw Error('练习位置不存在')
+  for (const [id, p] of Object.entries(state.sessions)) {
+    if (!bank[p.year] || id !== sessionKey(p.year, p.mode)) throw Error('没有这份试卷')
+    validate(p, bank[p.year])
+    if (
+      p.mode === 'exam'
+        ? !p.deadline || (p.submitted != null && (!p.submitted || p.submitted > p.deadline))
+        : p.deadline != null || p.submitted != null
+    )
+      throw Error('考试时间无效')
+  }
+  const units = new Map(books.map((unit) => [unit.id, unit]))
+  for (const [id, p] of Object.entries(state.units)) {
+    const unit = units.get(id)
+    // Keep private-book progress intact when a public build has no corresponding material.
+    if (unit) validate(p, unit.questions)
+    else if (books.length) throw Error('没有这个章节')
+  }
+  const ids = new Set([...Object.values(bank).flat(), ...books.flatMap((b) => b.questions)].map((q) => q.id))
+  for (const id of [...state.favorites, ...state.mistakes]) {
+    if (!ids.has(id) && (books.length || !/^wd27-[0-3]-\d+\.\d+-[qe]\d+$/.test(id))) throw Error('题目不存在')
+  }
+  const next = finishExpired(state, bank, now)
+  const current = next.sessions[next.active]
+  const exam = isTesting(current) ? current : Object.values(next.sessions).find(isTesting)
+  if (exam) return { ...next, active: sessionKey(exam.year, exam.mode), inBook: false }
+  if (current.mode === 'practice' && next.subject !== bank[current.year][current.current - 1].subject)
+    next.subject = -1
+  return next
+}
+
+const backup = z.object({
+  format: z.literal('Stack408'),
+  version: z.literal(1),
+  savedAt: counter,
+  study: z.unknown()
+})
+
+export function exportStudy(store: Store) {
+  // Explicit whitelist. No AI provider, key, thread or question content belongs in a backup.
+  return JSON.stringify({ format: 'Stack408', version: 1, savedAt: Date.now(), study: schema.parse(store) })
+}
+
+export function importStudy(text: string, bank: Bank, books: Unit[], now: number) {
+  const { savedAt, study } = backup.parse(JSON.parse(text))
+  return { savedAt, state: readStudy(study, bank, books, now) }
+}
